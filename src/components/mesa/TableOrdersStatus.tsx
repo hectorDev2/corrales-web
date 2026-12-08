@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import type { TableOrderStatus } from "@/app/api/mesa/pedidos/route";
+import { supabase } from "@/lib/supabase";
 import { useTableSession } from "@/store/table-session";
 
 const noopSubscribe = () => () => {};
+/** Respaldo por si el aviso instantáneo no llega (sin conexión de tiempo real). */
 const REFRESH_MS = 10_000;
 
 const STEPS = [
@@ -73,6 +75,20 @@ export function TableOrdersStatus() {
       clearInterval(timer);
     };
   }, [load]);
+
+  // Aviso instantáneo: la base emite por el canal de la mesa cuando cocina cambia
+  // el estado de un pedido (ver migración table_order_status_broadcast).
+  const tableToken = table?.token;
+  useEffect(() => {
+    if (!tableToken) return;
+    const channel = supabase
+      .channel(`mesa:${tableToken}`)
+      .on("broadcast", { event: "order_status" }, () => void load())
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [tableToken, load]);
 
   if (!mounted) return null;
 
@@ -158,7 +174,7 @@ function OrderStatusCard({ order }: { order: TableOrderStatus }) {
             return (
               <li key={s.key} className="flex flex-col items-center gap-1 text-center">
                 <span
-                  className={`material-symbols-outlined flex h-11 w-11 items-center justify-center rounded-full text-2xl ${
+                  className={`flex h-11 w-11 items-center justify-center rounded-full ${
                     i === step
                       ? "bg-primary text-on-primary animate-pulse"
                       : done
@@ -167,7 +183,7 @@ function OrderStatusCard({ order }: { order: TableOrderStatus }) {
                   }`}
                   aria-hidden="true"
                 >
-                  {s.icon}
+                  <span className="material-symbols-outlined text-2xl leading-none">{s.icon}</span>
                 </span>
                 <span
                   className={`text-[11px] leading-tight font-bold ${done ? "text-on-surface" : "text-outline"}`}
