@@ -40,6 +40,12 @@ export async function chargeCulqi(params: {
   token: string;
   description: string;
 }): Promise<ChargeResult> {
+  // Modo prueba: sin llave privada, los tokens del simulador (sim_…) se "cobran"
+  // como lo haría Culqi. Con la llave configurada, esos tokens no valen.
+  if (!process.env.CULQI_PRIVATE_KEY && params.token.startsWith("sim_")) {
+    return simulateCharge(params.token);
+  }
+
   let res: Response;
   try {
     res = await fetch("https://api.culqi.com/v2/charges", {
@@ -63,8 +69,19 @@ export async function chargeCulqi(params: {
   }
 
   const data = await res.json();
-  if (!res.ok) return { status: "rejected", message: data.user_message ?? "El pago fue rechazado." };
+  if (!res.ok)
+    return { status: "rejected", message: data.user_message ?? "El pago fue rechazado." };
   return { status: "ok", chargeId: data.id };
+}
+
+function simulateCharge(token: string): ChargeResult {
+  if (token.startsWith("sim_rejected_")) {
+    return {
+      status: "rejected",
+      message: "Tu tarjeta no tiene fondos suficientes. (Simulación de Culqi)",
+    };
+  }
+  return { status: "ok", chargeId: `chr_sim_${token.slice(-10)}` };
 }
 
 export function isValidPaymentItems(items: unknown): items is PaymentItem[] {

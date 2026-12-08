@@ -52,7 +52,16 @@ export async function POST(req: NextRequest) {
   });
 
   if (orderError || typeof orderNumber !== "number") {
-    console.error("Table payment order validation error:", orderError);
+    console.error(
+      "Table payment order validation error:",
+      JSON.stringify({
+        code: orderError?.code,
+        message: orderError?.message,
+        details: orderError?.details,
+        hint: orderError?.hint,
+        orderNumber,
+      }),
+    );
     const message =
       orderError?.message === "Mesa no disponible."
         ? "Esta mesa no está disponible. Pide ayuda al mozo."

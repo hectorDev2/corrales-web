@@ -1,11 +1,19 @@
 import { toast } from "sonner";
 
+import { openSimulatedCulqi } from "./culqiSimulator";
+
 /** Abre la ventana de pago de Culqi; entrega el token de la tarjeta y el correo del cliente. */
 export function openCulqiModal(
   amountInCents: number,
   onToken: (tokenId: string, email: string) => void,
   onError: (msg: string) => void,
 ) {
+  // Sin llave pública todavía: simulamos la ventana de Culqi (modo prueba).
+  if (!process.env.NEXT_PUBLIC_CULQI_PUBLIC_KEY) {
+    openSimulatedCulqi(amountInCents, onToken);
+    return;
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const CulqiCheckout = (window as any).CulqiCheckout;
   if (!CulqiCheckout) {
@@ -14,13 +22,6 @@ export function openCulqiModal(
   }
 
   const publicKey = process.env.NEXT_PUBLIC_CULQI_PUBLIC_KEY;
-  if (!publicKey) {
-    toast.error(
-      "⚠️ La llave pública de Culqi no está configurada. Agrega NEXT_PUBLIC_CULQI_PUBLIC_KEY en las variables de entorno.",
-      { duration: 8000 },
-    );
-    return;
-  }
 
   let instance: ReturnType<typeof CulqiCheckout>;
   try {
