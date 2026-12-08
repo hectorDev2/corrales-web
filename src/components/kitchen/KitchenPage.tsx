@@ -21,7 +21,15 @@ const STATIONS: { id: StationFilter; label: string; icon: string }[] = [
   { id: "barra", label: "Barra", icon: "local_bar" },
 ];
 
-const TYPE_LABEL = { delivery: "Delivery", pickup: "Para recoger", dine_in: "En mesa" } as const;
+/**
+ * Destino del pedido, bien visible: cocina sabe si sirve en plato (mesa) o
+ * empaca para llevar (delivery o recojo). Colores distintos a los de estado.
+ */
+const DESTINATION = {
+  dine_in: { label: "Mesa", hint: "Servir en plato", icon: "table_restaurant", cls: "bg-[#1d4ed8] text-white" },
+  delivery: { label: "Delivery", hint: "Empacar para llevar", icon: "delivery_dining", cls: "bg-[#6d28d9] text-white" },
+  pickup: { label: "Para recoger", hint: "Empacar para llevar", icon: "shopping_bag", cls: "bg-[#0f766e] text-white" },
+} as const;
 
 function minutesSince(iso: string, now: number) {
   return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
@@ -309,8 +317,9 @@ function OrderCard({ order, now, onAdvance }: { order: KitchenOrder; now: number
   const waiting = order.status !== "listo";
   const late = waiting && mins >= 20;
   const warn = waiting && mins >= 10 && !late;
+  const dest = DESTINATION[order.delivery_type];
   const where =
-    order.delivery_type === "dine_in" && order.table_label ? `Mesa ${order.table_label}` : TYPE_LABEL[order.delivery_type];
+    order.delivery_type === "dine_in" && order.table_label ? `Mesa ${order.table_label}` : dest.label;
   const step = STEP_INDEX[order.status];
 
   return (
@@ -329,9 +338,20 @@ function OrderCard({ order, now, onAdvance }: { order: KitchenOrder; now: number
       </div>
 
       <div className="space-y-3 p-5">
-        <header className="flex items-end justify-between gap-3">
-          <p className="text-4xl leading-none font-black">#{order.order_number}</p>
-          <p className="bg-surface-container-high rounded-full px-3 py-1 text-sm font-black">{where}</p>
+        <header className="flex items-stretch gap-3">
+          <p className="self-center text-4xl leading-none font-black">#{order.order_number}</p>
+          <p
+            className={`flex flex-1 items-center gap-2 rounded-2xl px-3 py-2 ${dest.cls}`}
+            aria-label={`Destino: ${where}. ${dest.hint}`}
+          >
+            <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+              {dest.icon}
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-xl font-black uppercase">{where}</span>
+              <span className="block text-xs font-bold opacity-90">{dest.hint}</span>
+            </span>
+          </p>
         </header>
 
         {/* Avance: Nuevo → Preparando → Listo */}
