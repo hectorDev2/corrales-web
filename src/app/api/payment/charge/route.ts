@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import {
+  cancelPendingOrder,
+  chargeCulqi,
+  type PaymentItem,
+  readOrderAmount,
+} from "@/lib/payment/culqi-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import type { Json } from "@/types/database.types";
-
-interface PaymentItem {
-  product_id: string;
-  variant_id: string;
-  quantity: number;
-  selected_options?: Array<{ option_id: string; quantity: number }>;
-}
 
 interface PaymentRequest {
   token: string;
@@ -20,14 +19,6 @@ interface PaymentRequest {
   customerNotes?: string;
   customerLocationUrl?: string;
   items: PaymentItem[];
-}
-
-async function cancelPendingOrder(
-  admin: ReturnType<typeof createSupabaseAdminClient>,
-  orderId: string,
-) {
-  const { error } = await admin.from("orders").update({ status: "cancelado" }).eq("id", orderId);
-  if (error) console.error("Could not cancel pending payment order:", error);
 }
 
 export async function POST(req: NextRequest) {
@@ -80,15 +71,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No se pudo validar el pedido." }, { status: 400 });
   }
 
-  const { data: order, error: orderReadError } = await admin
-    .from("orders")
-    .select("id, total")
-    .eq("order_number", orderNumber)
-    .single();
-
-  const amount = Math.round(Number(order?.total) * 100);
-  if (orderReadError || !order || !Number.isSafeInteger(amount) || amount <= 0) {
-    if (order?.id) await cancelPendingOrder(admin, order.id);
+  const { orderId, amount, valid, error: orderReadError } = await readOrderAmount(
+    admin,
+    orderNumber,
+  );
+  if (!valid || !orderId) {
+    if (orderId) await cancelPendingOrder(admin, orderId);
     console.error("Payment order total error:", orderReadError);
     return NextResponse.json(
       { error: "No se pudo validar el importe del pedido." },
@@ -96,41 +84,25 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let res: Response;
-  try {
-    res = await fetch("https://api.culqi.com/v2/charges", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.CULQI_PRIVATE_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        amount,
-        currency_code: "PEN",
-        email,
-        source_id: token,
-        description: "Pedido Pollería Corrales",
-        capture: true,
-      }),
-    });
-  } catch (error) {
-    console.error("Payment provider request failed:", error);
-    await cancelPendingOrder(admin, order.id);
+  const charge = await chargeCulqi({
+    amount,
+    email,
+    token,
+    description: "Pedido Pollería Corrales",
+  });
+
+  if (charge.status === "unreachable") {
+    await cancelPendingOrder(admin, orderId);
     return NextResponse.json(
       { error: "No pudimos confirmar el pago. Intenta nuevamente." },
       { status: 502 },
     );
   }
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    await cancelPendingOrder(admin, order.id);
-    return NextResponse.json(
-      { error: data.user_message ?? "El pago fue rechazado." },
-      { status: 400 },
-    );
+  if (charge.status === "rejected") {
+    await cancelPendingOrder(admin, orderId);
+    return NextResponse.json({ error: charge.message }, { status: 400 });
   }
 
-  return NextResponse.json({ chargeId: data.id, orderNumber });
+  return NextResponse.json({ chargeId: charge.chargeId, orderNumber });
 }

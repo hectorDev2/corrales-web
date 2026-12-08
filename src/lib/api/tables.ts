@@ -1,5 +1,4 @@
 import { supabase } from "@/lib/supabase";
-import type { CartItem } from "@/types/cart";
 
 export interface RestaurantTable {
   id: string;
@@ -113,30 +112,4 @@ export async function getTableByToken(
   const { data, error } = await supabase.rpc("get_table_by_token", { p_token: token });
   if (error) throw error;
   return data?.[0] ?? null;
-}
-
-interface CreateTableOrderParams {
-  tableToken: string;
-  customerName?: string;
-  customerNotes?: string;
-  items: CartItem[];
-}
-
-export async function createTableOrder(params: CreateTableOrderParams): Promise<number> {
-  const { data, error } = await supabase.rpc("create_table_order", {
-    p_table_token: params.tableToken,
-    p_customer_name: params.customerName ?? "",
-    p_customer_notes: params.customerNotes ?? "",
-    p_items: params.items.map((item) => ({
-      product_id: item.product.id,
-      variant_id: item.variant.id,
-      quantity: item.quantity,
-      selected_options: Object.values(item.selectedOptions).flatMap((options) =>
-        options.map((option) => ({ option_id: option.optionId, quantity: option.quantity })),
-      ),
-    })),
-  });
-
-  if (error) throw error;
-  return data;
 }

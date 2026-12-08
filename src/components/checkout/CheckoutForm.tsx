@@ -12,67 +12,10 @@ import { createOrder } from "@/lib/api/orders";
 import { useCartStore } from "@/store/cart";
 
 import { type CheckoutFormData, checkoutSchema } from "./checkoutSchema";
+import { openCulqiModal } from "./culqiCheckout";
 import { MapboxAutocomplete, reverseGeocode } from "./MapboxAutocomplete";
 import { OrderSummary } from "./OrderSummary";
 import { UpsellSection } from "./UpsellSection";
-
-function openCulqiModal(
-  amountInCents: number,
-  onToken: (tokenId: string, email: string) => void,
-  onError: (msg: string) => void,
-) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const CulqiCheckout = (window as any).CulqiCheckout;
-  if (!CulqiCheckout) {
-    toast.error("Cargando pasarela de pago, intenta en un momento.");
-    return;
-  }
-
-  const publicKey = process.env.NEXT_PUBLIC_CULQI_PUBLIC_KEY;
-  if (!publicKey) {
-    toast.error(
-      "⚠️ La llave pública de Culqi no está configurada. Agrega NEXT_PUBLIC_CULQI_PUBLIC_KEY en las variables de entorno.",
-      { duration: 8000 },
-    );
-    return;
-  }
-
-  let instance: ReturnType<typeof CulqiCheckout>;
-  try {
-    instance = new CulqiCheckout(publicKey, {
-      title: "Pollería Corrales",
-      currency: "PEN",
-      amount: amountInCents,
-    });
-  } catch {
-    toast.error(
-      "⚠️ La llave pública de Culqi no es válida. Verifica el valor de NEXT_PUBLIC_CULQI_PUBLIC_KEY.",
-      { duration: 8000 },
-    );
-    return;
-  }
-
-  instance.culqi = function () {
-    if (instance.token) {
-      onToken(instance.token.id, instance.token.email);
-    } else if (instance.error) {
-      const msg: string = instance.error.user_message ?? "";
-      if (
-        msg.toLowerCase().includes("llave") ||
-        msg.toLowerCase().includes("pública") ||
-        msg.toLowerCase().includes("válida")
-      ) {
-        toast.error(`⚠️ Culqi: ${msg} — Verifica la llave pública en las variables de entorno.`, {
-          duration: 8000,
-        });
-      } else {
-        onError(msg || "Error en el pago.");
-      }
-    }
-  };
-
-  instance.open();
-}
 
 function isStoreOpen() {
   const now = new Date();

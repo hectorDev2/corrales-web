@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { supabase } from "./supabase";
 
 describe("supabase client", () => {

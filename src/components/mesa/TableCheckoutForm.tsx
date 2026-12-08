@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Script from "next/script";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
+import { openCulqiModal } from "@/components/checkout/culqiCheckout";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
-import { createTableOrder } from "@/lib/api/tables";
 import { useCartStore } from "@/store/cart";
 import { useTableSession } from "@/store/table-session";
 
@@ -18,6 +19,7 @@ export function TableCheckoutForm() {
   const table = useTableSession((s) => s.table);
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
+  const total = useCartStore((s) => s.total);
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
   const [sending, setSending] = useState(false);
@@ -31,10 +33,10 @@ export function TableCheckoutForm() {
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-6 py-20 text-center">
         <span className="material-symbols-outlined text-success text-6xl">check_circle</span>
         <h1 className="text-on-surface text-2xl font-black tracking-tighter">
-          ¡Pedido #{sentOrder} enviado a cocina!
+          ¡Pago confirmado! Pedido #{sentOrder} enviado a cocina
         </h1>
         <p className="text-on-surface-variant">
-          Lo llevaremos a la Mesa {table.label}. El pago se realiza en caja al terminar.
+          Lo llevaremos a la Mesa {table.label}. Ya no tienes que pagar en caja.
         </p>
         <Link href="/menu" className="bg-primary text-on-primary rounded-xl px-6 py-3 font-bold">
           Pedir algo más
@@ -43,23 +45,55 @@ export function TableCheckoutForm() {
     );
   }
 
-  async function handleSend() {
+  function handlePay() {
     if (!table || items.length === 0) return;
-    setSending(true);
-    try {
-      const orderNumber = await createTableOrder({
-        tableToken: table.token,
-        customerName: name.trim(),
-        customerNotes: notes.trim(),
-        items,
-      });
-      clearCart();
-      setSentOrder(orderNumber);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No pudimos enviar el pedido.");
-    } finally {
-      setSending(false);
-    }
+    const tableToken = table.token;
+    const amountInCents = Math.round(total() * 100);
+
+    openCulqiModal(
+      amountInCents,
+      async (tokenId, email) => {
+        setSending(true);
+        try {
+          const res = await fetch("/api/payment/table-charge", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token: tokenId,
+              email,
+              tableToken,
+              customerName: name.trim(),
+              customerNotes: notes.trim(),
+              items: items.map((item) => ({
+                product_id: item.product.id,
+                variant_id: item.variant.id,
+                quantity: item.quantity,
+                selected_options: Object.values(item.selectedOptions).flatMap((options) =>
+                  options.map((option) => ({
+                    option_id: option.optionId,
+                    quantity: option.quantity,
+                  })),
+                ),
+              })),
+            }),
+          });
+
+          if (!res.ok) {
+            const err = (await res.json()) as { error?: string };
+            throw new Error(err.error ?? "Pago rechazado.");
+          }
+
+          const { orderNumber } = (await res.json()) as { orderNumber: number };
+          clearCart();
+          setSentOrder(orderNumber);
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : "No pudimos procesar el pago.");
+        } finally {
+          setSending(false);
+        }
+      },
+      (errMsg) => toast.error(errMsg),
+    );
   }
 
   if (items.length === 0) {
@@ -79,12 +113,14 @@ export function TableCheckoutForm() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
+      <Script src="https://js.culqi.com/checkout-js" strategy="lazyOnload" />
       <header className="mb-8">
         <h1 className="text-on-surface mb-2 text-3xl font-black tracking-tighter">
           Pedido para la Mesa {table.label}
         </h1>
         <p className="text-on-surface-variant leading-relaxed">
-          Tu pedido llega directo a cocina y te lo llevamos a la mesa. Pagas en caja al terminar.
+          Paga con tarjeta aquí mismo: al confirmarse el pago, tu pedido llega a cocina y te lo
+          llevamos a la mesa.
         </p>
       </header>
 
@@ -130,11 +166,14 @@ export function TableCheckoutForm() {
           <button
             type="button"
             disabled={sending}
-            onClick={() => void handleSend()}
+            onClick={handlePay}
             className="bg-primary text-on-primary shadow-primary/30 flex w-full items-center justify-center gap-3 rounded-2xl py-5 text-lg font-black tracking-tight shadow-lg transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {sending ? "Enviando…" : "Enviar pedido a cocina"}
+            {sending ? "Procesando pago…" : `Pagar S/ ${total().toFixed(2)} y enviar a cocina`}
           </button>
+          <p className="text-on-surface-variant text-center text-xs">
+            Pago 100% seguro con tarjeta · Powered by Culqi
+          </p>
         </aside>
       </div>
     </div>

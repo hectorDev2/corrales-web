@@ -777,6 +777,7 @@ export type Database = {
           p_customer_name: string
           p_customer_notes: string
           p_items: Json
+          p_payment_method?: string
         }
         Returns: number
       }
