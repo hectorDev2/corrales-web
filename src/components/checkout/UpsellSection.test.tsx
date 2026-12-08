@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UpsellSection } from "./UpsellSection";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 const { addItem, getProducts, items } = vi.hoisted(() => ({
   addItem: vi.fn(),
   getProducts: vi.fn(),

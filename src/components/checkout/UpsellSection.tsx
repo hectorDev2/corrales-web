@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { getProducts } from "@/lib/api/products";
+import { needsOptionChoice } from "@/lib/menu/options";
 import { useCartStore } from "@/store/cart";
 import type { Product } from "@/types/product";
 
@@ -26,6 +28,7 @@ function getSuggestedCategories(cartCategories: string[]): string[] {
 export function UpsellSection() {
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const productsViewportRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const { addItem, items } = useCartStore();
 
   function scrollProducts(direction: -1 | 1) {
@@ -102,7 +105,11 @@ export function UpsellSection() {
 
                 <button
                   type="button"
-                  onClick={() => addItem(product, variant)}
+                  onClick={() =>
+                    needsOptionChoice(product)
+                      ? router.push(`/producto/${product.id}`)
+                      : addItem(product, variant)
+                  }
                   className={`flex w-full items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-bold transition-all active:scale-95 ${
                     inCart
                       ? "bg-[#e5e7eb] text-[#111827]"

@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type RefObject } from "react";
 import { toast } from "sonner";
 
+import { needsOptionChoice } from "@/lib/menu/options";
 import { useCartStore } from "@/store/cart";
 import type { Product } from "@/types/product";
 
@@ -39,6 +41,7 @@ export function ProductCatalogCard({
   product: Product;
   viewMode: ViewMode;
 }) {
+  const router = useRouter();
   const { addItem } = useCartStore();
   const price = getProductPrice(product);
   const variant = product.variants[0];
@@ -46,6 +49,10 @@ export function ProductCatalogCard({
   const isHorizontal = viewMode === "horizontal";
 
   function addToCart() {
+    if (needsOptionChoice(product)) {
+      router.push(`/producto/${product.id}`);
+      return;
+    }
     if (!variant) return;
     addItem(product, variant);
     toast.success(`${product.name} agregado al carrito`);

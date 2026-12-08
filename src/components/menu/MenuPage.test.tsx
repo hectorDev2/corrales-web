@@ -8,6 +8,8 @@ import type { Product } from "@/types/product";
 
 import { MenuPage } from "./MenuPage";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock("next/image", () => ({
   default: ({ fill: _fill, ...props }: React.ComponentProps<"img"> & { fill?: boolean }) => (
     <img {...props} />

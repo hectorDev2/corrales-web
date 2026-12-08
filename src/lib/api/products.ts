@@ -469,7 +469,8 @@ export async function getProducts(): Promise<Product[]> {
       image_alt,
       tag,
       categories!inner ( name, is_active ),
-      product_variants ( id, label, price, stock, sort_order )
+      product_variants ( id, label, price, stock, sort_order ),
+      product_option_groups ( id )
     `)
     .eq("is_active", true)
     .eq("categories.is_active", true)
@@ -484,6 +485,7 @@ export async function getProducts(): Promise<Product[]> {
     image: { src: row.image_src, alt: row.image_alt },
     tag: row.tag,
     category: (row.categories as { name: string }).name,
+    hasOptions: ((row.product_option_groups as unknown as unknown[] | null) ?? []).length > 0,
     variants: (
       row.product_variants as Array<{
         id: string;
@@ -508,7 +510,8 @@ export async function searchProducts(query: string): Promise<Product[]> {
       image_alt,
       tag,
       categories!inner ( name, is_active ),
-      product_variants ( id, label, price, stock, sort_order )
+      product_variants ( id, label, price, stock, sort_order ),
+      product_option_groups ( id )
     `)
     .eq("is_active", true)
     .eq("categories.is_active", true)
@@ -524,6 +527,7 @@ export async function searchProducts(query: string): Promise<Product[]> {
     image: { src: row.image_src, alt: row.image_alt },
     tag: row.tag,
     category: (row.categories as { name: string }).name,
+    hasOptions: ((row.product_option_groups as unknown as unknown[] | null) ?? []).length > 0,
     variants: (
       row.product_variants as Array<{
         id: string;
@@ -547,7 +551,8 @@ export async function getProductsByCategory(categoryName: string): Promise<Produ
       image_alt,
       tag,
       categories!inner ( name, is_active ),
-      product_variants ( id, label, price, stock, sort_order )
+      product_variants ( id, label, price, stock, sort_order ),
+      product_option_groups ( id )
     `)
     .eq("is_active", true)
     .eq("categories.is_active", true)
@@ -563,6 +568,7 @@ export async function getProductsByCategory(categoryName: string): Promise<Produ
     image: { src: row.image_src, alt: row.image_alt },
     tag: row.tag,
     category: (row.categories as { name: string }).name,
+    hasOptions: ((row.product_option_groups as unknown as unknown[] | null) ?? []).length > 0,
     variants: (
       row.product_variants as Array<{
         id: string;
@@ -586,7 +592,8 @@ export async function getProductsByTag(tag: string): Promise<Product[]> {
       image_alt,
       tag,
       categories!inner ( name, is_active ),
-      product_variants ( id, label, price, stock, sort_order )
+      product_variants ( id, label, price, stock, sort_order ),
+      product_option_groups ( id )
     `)
     .eq("is_active", true)
     .eq("categories.is_active", true)
@@ -602,6 +609,7 @@ export async function getProductsByTag(tag: string): Promise<Product[]> {
     image: { src: row.image_src, alt: row.image_alt },
     tag: row.tag,
     category: (row.categories as { name: string }).name,
+    hasOptions: ((row.product_option_groups as unknown as unknown[] | null) ?? []).length > 0,
     variants: (
       row.product_variants as Array<{
         id: string;

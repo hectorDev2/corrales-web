@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { needsOptionChoice } from "@/lib/menu/options";
 import { useCartStore } from "@/store/cart";
 import type { Product, ProductVariant } from "@/types/product";
 
@@ -23,7 +24,7 @@ export function QuickAddButton({ product, variant, className = "", children }: Q
     e.stopPropagation();
 
     // Si el producto tiene opciones configuradas, redirigir al detalle
-    if (product.optionGroups && product.optionGroups.length > 0) {
+    if (needsOptionChoice(product)) {
       router.push(`/producto/${product.id}`);
       return;
     }
@@ -36,7 +37,7 @@ export function QuickAddButton({ product, variant, className = "", children }: Q
   return (
     <button
       onClick={handleAdd}
-      disabled={isOutOfStock && !(product.optionGroups && product.optionGroups.length > 0)}
+      disabled={isOutOfStock && !needsOptionChoice(product)}
       className={className}
       aria-label="Agregar al carrito"
     >

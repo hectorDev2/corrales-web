@@ -39,4 +39,6 @@ export interface Product {
   category: string;
   variants: ProductVariant[];
   optionGroups?: ProductOptionGroup[];
+  /** En listados (carta, búsqueda) no se cargan los grupos: solo si existen. */
+  hasOptions?: boolean;
 }
