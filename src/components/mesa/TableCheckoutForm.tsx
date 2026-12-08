@@ -23,6 +23,7 @@ export function TableCheckoutForm() {
   const table = useTableSession((s) => s.table);
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
+  const addOrder = useTableSession((s) => s.addOrder);
   const total = useCartStore((s) => s.total);
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
@@ -37,6 +38,8 @@ export function TableCheckoutForm() {
       <OrderConfirmation
         title={`¡Pago confirmado! Pedido #${sentOrder} enviado a cocina`}
         message={`Lo llevaremos a la Mesa ${table.label}. Ya no tienes que pagar en caja.`}
+        primaryHref="/mesa/mis-pedidos"
+        primaryLabel="Ver estado de mi pedido"
         actionHref="/menu"
         actionLabel="Pedir algo más"
       />
@@ -82,6 +85,7 @@ export function TableCheckoutForm() {
           }
 
           const { orderNumber } = (await res.json()) as { orderNumber: number };
+          addOrder(orderNumber);
           clearCart();
           setSentOrder(orderNumber);
         } catch (err) {

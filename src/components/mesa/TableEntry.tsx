@@ -52,7 +52,7 @@ export function TableEntry({ token }: { token: string }) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 py-24 text-on-surface-variant">
+    <div className="text-on-surface-variant flex flex-col items-center gap-3 py-24">
       <span className="material-symbols-outlined text-outline animate-spin text-4xl">
         progress_activity
       </span>
