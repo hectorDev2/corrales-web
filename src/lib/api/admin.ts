@@ -1,3 +1,4 @@
+import { localDayRangeUTC } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
 import type { AdminOrder, AdminOrderStatus, DeliveryProfile } from "@/types/admin";
 
@@ -68,6 +69,7 @@ export async function getOrderHistory(
   to: string,
   statuses: AdminOrderStatus[],
 ): Promise<AdminOrder[]> {
+  const range = localDayRangeUTC(from, to);
   const { data, error } = await supabase
     .from("orders")
     .select(`
@@ -90,8 +92,8 @@ export async function getOrderHistory(
       invoices ( id, series, number, sunat_status, pdf_url )
     `)
     .in("status", statuses)
-    .gte("created_at", `${from}T00:00:00`)
-    .lte("created_at", `${to}T23:59:59`)
+    .gte("created_at", range.start)
+    .lt("created_at", range.end)
     .order("created_at", { ascending: false });
 
   if (error) throw error;

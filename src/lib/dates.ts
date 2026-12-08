@@ -16,6 +16,18 @@ export function todayISO(): string {
   return toISODate(new Date());
 }
 
+/**
+ * Rango [desde, hasta) en instantes UTC para filtrar columnas timestamptz por
+ * días locales. Sin esto, "2026-12-08T23:59:59" se lee como UTC y en Perú
+ * (UTC-5) se pierden los pedidos hechos después de las 7 p. m.
+ */
+export function localDayRangeUTC(from: string, to: string): { start: string; end: string } {
+  const start = parseISODate(from);
+  const end = parseISODate(to);
+  end.setDate(end.getDate() + 1);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
 export function addDaysISO(iso: string, days: number): string {
   const d = parseISODate(iso);
   d.setDate(d.getDate() + days);

@@ -12,6 +12,7 @@ import {
   orderOrigin,
   type SalesChannel,
 } from "@/lib/orders/channel";
+import { supabase } from "@/lib/supabase";
 import type { AdminOrder, AdminOrderStatus } from "@/types/admin";
 
 import { ChannelTabs } from "./ChannelTabs";
@@ -61,8 +62,8 @@ export function AdminOrderHistoryPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [channel, setChannel] = useState<SalesChannel>("ventas");
 
-  const fetchHistory = useCallback(async () => {
-    setLoading(true);
+  const fetchHistory = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const statuses: AdminOrderStatus[] =
         statusFilter === "all" ? ALL_STATUSES : [statusFilter];
@@ -77,6 +78,20 @@ export function AdminOrderHistoryPage() {
 
   useEffect(() => {
     fetchHistory();
+  }, [fetchHistory]);
+
+  // Tiempo real: cuando un pedido se entrega, se cancela o cambia, el historial
+  // se actualiza solo (sin el indicador de carga).
+  useEffect(() => {
+    const realtime = supabase
+      .channel("orders-history-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+        void fetchHistory(true);
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(realtime);
+    };
   }, [fetchHistory]);
 
   const revenueOf = (list: AdminOrder[]) =>
@@ -95,7 +110,7 @@ export function AdminOrderHistoryPage() {
         actions={
           <button
             type="button"
-            onClick={fetchHistory}
+            onClick={() => fetchHistory()}
             aria-label="Actualizar historial"
             className="h-11 px-4 gap-2 flex items-center justify-center rounded-2xl bg-surface-container-high text-on-surface-variant text-sm font-bold active:scale-90 transition-all"
           >
