@@ -1,0 +1,469 @@
+\documentclass[11pt,a4paper]{article}
+\newcommand{\guiatitulo}{Guía del administrador}
+\input{estilo-guia}
+
+\begin{document}
+\setcounter{tocdepth}{1}
+
+\portada{Guía del administrador}{Panel de gestión, cocina y reparto de Corrales Web}{%
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\textbf{Dirigida a:} & Administrador del local, personal de cocina y repartidores \\
+\textbf{Sistema:} & Corrales Web: paneles \ruta{/admin}, \ruta{/cocina} y \ruta{/delivery} \\
+\textbf{Versión:} & 1.0 \quad|\quad 8 de diciembre de 2026 \\
+\textbf{Preparada por:} & Hector Paolo Barazorda Cuellar \\
+\end{tabularx}
+
+\vspace{10pt}
+\begin{nota}[En pocas palabras.]
+Cada persona del equipo entra por \ruta{/login} con su correo y contraseña, y el sistema la lleva a su panel
+según su perfil. El administrador gestiona pedidos, mesas, reservas, facturación, catálogo, contenido del sitio
+y usuarios. Cocina avanza los pedidos y el repartidor los entrega. Todo se actualiza en tiempo real, sin recargar.
+\end{nota}
+
+\vspace{6pt}
+{\color{gristexto}\small Cada captura tiene marcadores numerados \num{1} \num{2} \num{3}\,\dots\ que corresponden a
+la leyenda que la acompaña.}
+
+\vspace{8pt}
+\tableofcontents
+}
+
+\newpage
+% ════════════════════════════════════════════════════════════════════════
+\section{Perfiles y acceso}
+
+\begin{tabularx}{\textwidth}{@{}L{2.6cm}L{2.4cm}X@{}}
+\toprule
+\textbf{Perfil} & \textbf{Panel} & \textbf{Qué hace} \\
+\midrule
+Administrador & \ruta{/admin} & Gestiona pedidos, mesas, reservas, historial, facturación, catálogo, contenido y usuarios \\
+Cocina & \ruta{/cocina} & Recibe los pedidos y los avanza: nuevo \flecha\ preparando \flecha\ listo \\
+Repartidor & \ruta{/delivery} & Toma pedidos listos, los lleva y los marca como entregados \\
+\bottomrule
+\end{tabularx}
+
+\necesita{14cm}
+\subsection{Ingresar al sistema}
+
+\capturamovil{personal-login}{%
+\begin{leyenda}
+\elem{1}{\textbf{Email.} El correo con el que el administrador creó tu usuario.}
+\elem{2}{\textbf{Contraseña.}}
+\elem{3}{\boton{Ingresar}. Te lleva directo a tu panel.}
+\end{leyenda}
+
+\medskip
+Cada perfil solo puede abrir su propio panel: si un usuario de cocina intenta abrir \ruta{/admin}, el sistema lo
+devuelve a \ruta{/cocina}. Un usuario desactivado ya no puede entrar.
+
+\begin{nota}[Recomendado.]
+Usa Chrome o Safari actualizado. En la computadora de caja, permite las \textbf{ventanas emergentes} del sitio
+(para imprimir) y las \textbf{notificaciones} (para los avisos de pedidos nuevos).
+\end{nota}}
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{14cm}
+\section{El panel del administrador}
+
+\subsection{Menú y navegación}
+
+\capturamovil[0.2]{admin-menu-lateral}{%
+En computadora el menú está siempre a la izquierda y se divide en tres grupos:
+
+\medskip
+\begin{tabularx}{\linewidth}{@{}L{2.2cm}X@{}}
+\toprule
+\textbf{Grupo} & \textbf{Opciones} \\
+\midrule
+Operación & Pedidos, Mesas, Reservas, Historial, Facturación \\
+Catálogo & Productos, Categorías \\
+Sitio & Contenido, Usuarios \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+Abajo, \boton{Ver sitio} abre la web pública en otra pestaña y \boton{Salir} cierra la sesión.
+
+\medskip
+En celular, la barra inferior muestra \textbf{Pedidos}, \textbf{Mesas} y \textbf{Productos}; el resto está en
+\boton{Más}. Cada pantalla tiene un título con su grupo encima (por ejemplo «OPERACIÓN / Pedidos»).}
+
+\newpage
+% ════════════════════════════════════════════════════════════════════════
+\section{Pedidos}
+
+Es la pantalla principal del día. Muestra todos los pedidos activos (los no entregados ni cancelados) y avisa
+con sonido y notificación cuando entra uno nuevo.
+
+\capturaancha{admin-pedidos}{Pantalla de pedidos en computadora.}
+
+\begin{multicols}{2}
+\begin{leyenda}
+\elem{1}{\textbf{Menú lateral.} La opción activa se resalta.}
+\elem{2}{\textbf{Activos.} Cantidad de pedidos en curso de ambos canales.}
+\elem{3}{\textbf{Pollos en horno.} Pedidos que están en preparación.}
+\elem{4}{\textbf{En camino.} Pedidos que ya salieron con un repartidor.}
+\elem{5}{\textbf{Pestañas Ventas y Delivery.} Separan los pedidos por canal (ver \ref{sec:pestanas}).}
+\elem{6}{\textbf{Tarjeta de pedido.} Una por pedido de la pestaña elegida, del más reciente al más antiguo (ver \ref{sec:tarjeta}).}
+\elem{7}{\boton{Ver sitio} y \boton{Salir}.}
+\end{leyenda}
+\end{multicols}
+
+\subsection{Pestañas Ventas y Delivery}\label{sec:pestanas}
+
+Debajo de los resúmenes hay dos pestañas grandes e independientes. Cada una muestra solo sus pedidos y, a la
+derecha, cuántos tiene en curso. La pestaña elegida se marca en rojo.
+
+\capturaancha{admin-pestanas}{Pestañas de canal: Ventas (compras en el local) y Delivery.}
+
+\begin{tabularx}{\textwidth}{@{}L{2.4cm}L{5.2cm}X@{}}
+\toprule
+\textbf{Pestaña} & \textbf{Qué pedidos muestra} & \textbf{Etiqueta de origen en la tarjeta} \\
+\midrule
+Ventas & Compras en el local: pedidos de mesa por QR y recojos en tienda & \estado{oscuro}{Mesa 4 · QR} o \estado{oscuro}{Recojo · Web} \\
+Delivery & Pedidos que salen con repartidor & \estado{oscuro}{Delivery · Web} \\
+\bottomrule
+\end{tabularx}
+
+\begin{nota}[Revisa las dos pestañas.]
+El aviso de pedido nuevo suena para ambos canales. El número de cada pestaña te dice si hay pedidos esperando en la
+otra.
+\end{nota}
+
+\subsection{Estados de un pedido}
+
+\begin{center}
+\estado{ambar}{Pendiente} \flecha\ \estado{azul}{Preparando} \flecha\ \estado{verde}{Listo}
+\flecha\ \estado{violet}{En camino} \flecha\ \estado{oscuro}{Entregado}
+\quad o \quad \estado{corrales}{Cancelado}
+\end{center}
+
+Los pedidos de recojo y de mesa terminan al entregarse en el local; solo los de delivery pasan por «En camino».
+
+\newpage
+\subsection{La tarjeta de pedido}\label{sec:tarjeta}
+
+\capturamovil[0.4]{admin-tarjeta-pendiente}{%
+\textbf{Pedido nuevo (Pendiente)}
+\begin{leyenda}
+\elem{1}{\textbf{Número de orden y hora} de llegada.}
+\elem{2}{\textbf{Etiquetas:} estado y origen del pedido (Mesa N · QR, Recojo · Web o Delivery · Web).}
+\elem{3}{\textbf{Total} a cobrar.}
+\elem{4}{\textbf{Cliente:} nombre y celular.}
+\elem{5}{\textbf{Dirección} y \textbf{Ver ubicación}, que abre en el mapa el punto que envió el cliente.}
+\elem{6}{\textbf{Productos:} cantidad en rojo, nombre y variante.}
+\elem{7}{\boton{Aceptar y preparar}: confirma el pedido y lo pasa a Preparando.}
+\elem{8}{\textbf{X roja:} cancela el pedido. Solo aparece mientras está Pendiente.}
+\elem{9}{\boton{Comandas} imprime un ticket por área (cocina, horno, barra); \boton{Caja (todo)} imprime el ticket completo.}
+\elem{10}{\boton{Emitir comprobante}: abre el formulario de boleta o factura (ver \ref{sec:comprobante}).}
+\end{leyenda}}
+
+\capturamovil[0.4]{admin-tarjeta-preparando}{%
+\textbf{Pedido en preparación}
+\begin{leyenda}
+\elem{1}{\textbf{Asignar repartidor...}: lista de repartidores activos. Solo en pedidos con delivery.}
+\elem{2}{\boton{Contactar}: abre WhatsApp con el cliente.}
+\elem{3}{\boton{Listo \flecha}: pasa el pedido a Listo. En los pedidos de delivery aparece entonces \boton{Enviar a delivery}, que lo pasa a En camino con el repartidor elegido.}
+\elem{4}{\textbf{Comprobante rechazado:} el botón cambia a \boton{Reintentar} con la serie y el número. Cuando SUNAT acepta, se muestra en verde con «Aceptado».}
+\end{leyenda}}
+
+\necesita{8cm}
+\subsection{Atender un pedido paso a paso}
+
+\begin{enumerate}
+\item Al sonar el aviso, revisa la tarjeta nueva y pulsa \boton{Aceptar y preparar}.
+\item Imprime \boton{Comandas} para que cada área prepare su parte.
+\item Para delivery, elige el repartidor en \boton{Asignar repartidor...}.
+\item Cuando cocina marca el pedido como listo, la tarjeta cambia a \estado{verde}{Listo}. Si es delivery, elige el repartidor y pulsa \boton{Enviar a delivery}; si es recojo o mesa, entrégalo en el local.
+\item Imprime \boton{Caja (todo)} si el cliente necesita el ticket completo.
+\item Cancela con la X solo si el cliente lo pide o el pedido no se puede atender.
+\end{enumerate}
+
+\begin{importante}[Notificaciones.]
+Cuando el panel muestre el aviso para activar notificaciones, acéptalo. Así recibes la alerta de pedido nuevo
+aunque la pestaña esté en segundo plano.
+\end{importante}
+
+\necesita{9cm}
+\subsection{Emitir boleta o factura}\label{sec:comprobante}
+
+\begin{enumerate}
+\item En la tarjeta, pulsa \boton{Emitir comprobante}.
+\item Elige \boton{Boleta} o \boton{Factura}.
+\item Boleta: DNI de \textbf{8 dígitos} y nombre. Factura: RUC de \textbf{11 dígitos}, \textbf{razón social} (obligatoria) y dirección.
+\item Confirma. El comprobante se envía a SUNAT mediante Nubefact y su estado aparece en la tarjeta y en
+\textbf{Facturación}.
+\end{enumerate}
+
+\necesita{12cm}
+\subsection{Pedidos en celular}
+
+\capturamovil{admin-pedidos-movil}{%
+\begin{leyenda}
+\elem{1}{\boton{Salir}: cierra la sesión.}
+\elem{2}{\textbf{Activos:} pedidos en curso.}
+\elem{3}{\textbf{Resúmenes} Pollos en horno y En camino.}
+\elem{4}{\textbf{Pestañas Ventas y Delivery}, con el número de pedidos de cada una.}
+\elem{5}{\textbf{Barra inferior:} Pedidos, Mesas y Productos.}
+\elem{6}{\boton{Más}: Reservas, Historial, Facturación, Categorías, Contenido y Usuarios.}
+\end{leyenda}
+
+\medskip
+Las tarjetas funcionan igual que en computadora, una debajo de otra.}
+
+\newpage
+% ════════════════════════════════════════════════════════════════════════
+\section{Mesas}
+
+La pantalla tiene dos pestañas: \textbf{Mapa}, para ver el salón y sus pedidos, y \textbf{Mesas y QR}, para crear
+mesas e imprimir sus códigos.
+
+\begin{importante}[Pedidos por QR ya pagados.]
+El cliente paga con tarjeta desde su celular antes de que el pedido llegue a cocina. Un pedido de mesa en el panel
+ya está cobrado: no se vuelve a cobrar en caja. Si el pago es rechazado, el pedido no llega a cocina.
+\end{importante}
+
+\capturaancha{admin-mesas}{Mapa 3D del salón, Piso 1.}
+
+\begin{multicols}{2}
+\begin{leyenda}
+\elem{1}{\textbf{Pisos:} Piso 1, Piso 2, Piso 3 y Salón, con cuántas mesas libres tiene cada uno.}
+\elem{2}{\textbf{Contadores:} mesas libres, con pedido nuevo (rojo), en preparación (ámbar) y listas para servir (verde).}
+\elem{3}{\textbf{Mapa / Lista:} cambia entre el salón en 3D y una lista de mesas.}
+\elem{4}{\boton{Acomodar mesas}: mueve y gira las mesas, y agrega o quita sillas. Termina con \boton{Listo}.}
+\elem{5}{\textbf{Mapa 3D} del piso elegido.}
+\elem{6}{\textbf{Número de mesa.} Toca una mesa para ver su pedido.}
+\elem{7}{\textbf{Cómo moverse:} arrastra para girar; rueda o pellizco para acercar.}
+\elem{8}{\textbf{Panel de la mesa:} pedidos activos de la mesa tocada; desde aquí se marcan como servidos.}
+\end{leyenda}
+\end{multicols}
+
+\subsection{Mesas y QR}
+
+\begin{tabularx}{\textwidth}{@{}L{3.4cm}X@{}}
+\toprule
+\textbf{Acción} & \textbf{Qué hace} \\
+\midrule
+Agregar mesa & Se crea en el piso elegido, con el siguiente número y 4 sillas, y recibe su código QR. Las sillas se ajustan en Acomodar mesas \\
+Imprimir QR & Abre el código listo para imprimir y pegar en la mesa (permite ventanas emergentes) \\
+Regenerar QR & Crea un código nuevo y \textbf{anula el anterior}. Imprime y cambia el nuevo de inmediato \\
+Desactivar / Activar & Una mesa inactiva no acepta pedidos por QR \\
+Eliminar & Borra la mesa; sus pedidos pasados se conservan \\
+\bottomrule
+\end{tabularx}
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{8cm}
+\section{Reservas}
+
+Confirma o cancela las reservas de mesa que piden los clientes desde la web.
+
+\begin{enumerate}
+\item Usa los filtros \boton{Pendientes}, \boton{Confirmadas} y \boton{Canceladas}.
+\item Cada reserva muestra nombre, celular, \textbf{fecha}, \textbf{hora}, \textbf{personas} y notas.
+\item Pulsa confirmar o cancelar. El estado cambia de \estado{ambar}{Pendiente} a \estado{verde}{Confirmada}
+o \estado{corrales}{Cancelada}.
+\end{enumerate}
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{8cm}
+\section{Historial}
+
+Consulta los pedidos ya terminados, para cuadre de caja y consultas de clientes.
+
+\begin{itemize}
+\item \textbf{Período:} elige las fechas a consultar y pulsa actualizar.
+\item \textbf{Pestañas Ventas y Delivery:} igual que en Pedidos, separan los canales. Cada pestaña muestra su número de pedidos y sus ingresos del período, para cuadrar caja por separado.
+\item \textbf{Resumen superior:} ingresos, total de pedidos y cancelados de la pestaña elegida.
+\item \textbf{Filtros por estado:} Todos, Por aceptar, Preparando, Listos, En camino, Entregados y Cancelados.
+\item Cada pedido indica el tipo (Delivery, Recojo) y el método de pago (Tarjeta, Efectivo, Yape).
+\end{itemize}
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{9cm}
+\section{Facturación electrónica}
+
+Lista los comprobantes emitidos con Nubefact.
+
+\begin{itemize}
+\item \textbf{Buscador:} por número, cliente o documento.
+\item \textbf{Estado de cada comprobante:} \estado{verde}{Aceptado}, \estado{ambar}{Pendiente} o
+\estado{corrales}{Rechazado}, con su PDF descargable.
+\item \textbf{Configuración \flecha\ Series:} registra las series de boleta y factura. Sin series no se puede emitir.
+\end{itemize}
+
+\begin{importante}[Antes de operar.]
+Confirma que las series de producción estén registradas. Si aparece «No hay series configuradas», créalas en
+Configuración antes de emitir.
+\end{importante}
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{10cm}
+\section{Catálogo}
+
+\subsection{Categorías}
+
+Agrupan los productos en la carta (por ejemplo «Bebidas»). Puedes crear, renombrar, \textbf{ocultar} o
+\textbf{mostrar} una categoría. Una categoría con productos no se puede eliminar: primero mueve o elimina sus
+productos.
+
+\subsection{Productos}
+
+Pulsa \boton{Nuevo producto} y completa el formulario:
+
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}X@{}}
+\toprule
+\textbf{Campo} & \textbf{Qué poner} \\
+\midrule
+Imagen y descripción de la foto & Foto del plato y un texto breve para personas con baja visión \\
+Nombre & Por ejemplo «Pollo a la brasa» (mínimo 2 caracteres) \\
+Descripción & Qué incluye, por ejemplo «Pollo a la brasa entero con papas» \\
+Categoría & Dónde aparece en la carta \\
+Etiqueta (opcional) & «Nuevo», «Promo», «Más pedido» \\
+Otros nombres para buscarlo & Sinónimos: «pollo asado, pollito» \\
+Estación & \textbf{Cocina}, \textbf{Horno} o \textbf{Barra}: define a qué comanda y pantalla de cocina va \\
+Tamaños (variantes) & Por ejemplo 1/4, 1/2, Entero, cada uno con su precio y stock (vacío = sin límite) \\
+Grupos de opciones & Cremas, bebida, acompañante; con mínimo, máximo y precio extra si aplica \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+Pulsa \boton{Crear producto} o \boton{Guardar cambios}. Para sacarlo de la carta sin borrarlo, usa
+\boton{Desactivar}; \boton{Activar} lo devuelve.
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{9cm}
+\section{Sitio}
+
+\subsection{Contenido}
+
+\begin{tabularx}{\textwidth}{@{}L{2.6cm}X@{}}
+\toprule
+\textbf{Pestaña} & \textbf{Qué se edita} \\
+\midrule
+Slider & Imágenes y enlaces del carrusel de la portada \\
+Inicio & Secciones de la página de inicio \\
+Footer & Enlaces y redes sociales del pie de página \\
+Temporada & Decoración por fecha (Halloween, Navidad) y su intensidad: Suave, Normal o Intenso \\
+\bottomrule
+\end{tabularx}
+
+\necesita{6cm}
+\subsection{Usuarios (personal)}
+
+\begin{enumerate}
+\item Pulsa \boton{Nuevo usuario}.
+\item Escribe nombre completo, correo, contraseña y teléfono (opcional).
+\item Elige el perfil: \boton{Cocina} o \boton{Repartidor}.
+\item Guarda y entrega al trabajador su correo y contraseña.
+\end{enumerate}
+
+\boton{Desactivar} bloquea el acceso («Ya no podrá entrar al sistema»); \boton{Activar} lo devuelve.
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{11cm}
+\section{Panel de cocina}
+
+Pantalla pensada para una tablet o monitor en cocina. Déjala abierta todo el turno; se actualiza sola.
+
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}X@{}}
+\toprule
+\textbf{Elemento} & \textbf{Qué hace} \\
+\midrule
+Estación & Filtra por \textbf{Todo}, \textbf{Cocina}, \textbf{Horno} o \textbf{Barra}. La elección se recuerda en ese equipo \\
+Columnas de estado & \estado{corrales}{Nuevos}, \estado{ambar}{Preparando} y \estado{verde}{Listos}. En celular se ven como pestañas \\
+Activar sonido & Activa el aviso sonoro de pedido nuevo. Debe quedar en «Sonido activado» \\
+Tarjeta de pedido & Platos, opciones, notas y origen: delivery, para recoger o número de mesa \\
+\bottomrule
+\end{tabularx}
+
+\begin{enumerate}
+\item Al llegar un pedido suena el aviso y aparece en \textbf{Nuevos}.
+\item Pulsa \boton{Empezar a preparar}: pasa a Preparando.
+\item Al terminar, pulsa \boton{Marcar como listo}: pasa a Listos y el administrador lo ve para entregarlo o enviarlo.
+\end{enumerate}
+
+\necesita{7cm}
+\section{Panel del repartidor}
+
+Pensado para el celular del repartidor.
+
+\begin{enumerate}
+\item En \textbf{Disponibles} aparecen los pedidos listos para salir. Pulsa \boton{Tomar pedido}; verás
+«¡Pedido tomado! Ya está en tus entregas».
+\item El pedido pasa a \textbf{En ruta} con nombre, celular, dirección y ubicación del cliente.
+\item Al entregar, pulsa \boton{Entregado}. Verás «Pedido entregado. ¡Buen trabajo!».
+\end{enumerate}
+
+\begin{nota}[«No se pudo tomar el pedido».]
+Otro repartidor lo tomó antes o se perdió la conexión. Actualiza la lista.
+\end{nota}
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{10cm}
+\section{Solución de problemas}
+
+\begin{tabularx}{\textwidth}{@{}L{4.3cm}L{4.3cm}X@{}}
+\toprule
+\textbf{Problema} & \textbf{Causa probable} & \textbf{Qué hacer} \\
+\midrule
+No imprime comandas ni ticket & Ventanas emergentes bloqueadas o impresora apagada & Permitir ventanas emergentes del sitio y revisar la impresora \\
+«No hay series configuradas» & Faltan series de facturación & Crearlas en Facturación \flecha\ Configuración \\
+Comprobante Rechazado & DNI/RUC o datos inválidos & Revisar datos y pulsar Reintentar \\
+Cocina no recibe avisos & Pestaña cerrada o sonido desactivado & Mantener \ruta{/cocina} abierta y pulsar Activar sonido \\
+El QR de una mesa no funciona & QR regenerado o mesa inactiva & Imprimir el QR vigente en Mesas y QR \\
+Un usuario no puede entrar & Usuario desactivado o contraseña errónea & Revisar en Usuarios \\
+No llegan notificaciones al admin & Permiso de notificaciones denegado & Permitirlas en el navegador para el sitio \\
+\bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+Para un problema que no figure aquí, anota la hora, la pantalla y el mensaje exacto y envíalo a soporte.
+
+% ════════════════════════════════════════════════════════════════════════
+\newpage
+\appendix
+\section{Lista de validación de la entrega}
+
+La entrega se acepta cuando estos flujos pasan en producción, con el cliente presente. Los flujos 1 a 4 mueven
+dinero o pedidos reales y van primero.
+
+\renewcommand{\arraystretch}{1.45}
+\begin{tabularx}{\textwidth}{@{}c L{4.4cm}X c@{}}
+\toprule
+\textbf{N.º} & \textbf{Flujo} & \textbf{Resultado esperado} & \textbf{OK} \\
+\midrule
+1 & Pedido web con delivery y pago con tarjeta & Pago aprobado; pedido Pendiente en admin y cocina con aviso sonoro & \casilla \\
+2 & Pago rechazado & Mensaje «Pago rechazado»; pedido Cancelado, no llega a cocina & \casilla \\
+3 & Pedido con recojo en tienda & No pide dirección; el pedido llega a cocina & \casilla \\
+4 & Ciclo cocina \flecha\ reparto \flecha\ entrega & El estado cambia en los tres paneles sin recargar y termina Entregado en Historial & \casilla \\
+5 & Pedido en mesa por QR con pago & Se paga con tarjeta en el celular; solo con pago aprobado llega a cocina con el número de mesa; QR anterior o mesa inactiva no aceptan pedidos & \casilla \\
+6 & Impresión de comandas y caja & Sale el ticket correcto en la impresora de cada área & \casilla \\
+7 & Boleta y factura (Nubefact) & Estado Aceptado y PDF descargable, en entorno de producción & \casilla \\
+8 & Reserva de mesa & Abre WhatsApp; la reserva aparece Pendiente y se puede confirmar o cancelar & \casilla \\
+9 & Arma tu bandeja & El precio coincide y la bandeja llega como un ítem al pedido & \casilla \\
+10 & Catálogo desde el admin & Un producto nuevo aparece en la carta y desaparece al desactivarlo & \casilla \\
+11 & Usuarios y accesos por rol & Cada rol llega solo a su panel; un usuario desactivado no entra & \casilla \\
+12 & Contenido y formularios & Slider y pie de página cambian; los formularios se registran sin error & \casilla \\
+\bottomrule
+\end{tabularx}
+
+\vspace{10pt}
+\textbf{Verificaciones generales}
+
+\begin{itemize}
+\item[\casilla] Funciona en celular (Android e iOS) y en computadora.
+\item[\casilla] Fuera de 11:00--22:00 el checkout muestra «Tienda cerrada».
+\item[\casilla] Las llaves de Culqi, Nubefact, Supabase y Mapbox son las de producción.
+\item[\casilla] Las páginas legales (términos, privacidad, cookies) tienen el contenido final.
+\item[\casilla] Las notificaciones push del panel admin llegan con un pedido nuevo.
+\end{itemize}
+
+\vspace{20pt}
+\begin{tabularx}{\textwidth}{@{}X@{\hspace{2cm}}X@{}}
+\rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} \\
+Pollería \& Fastfood Corrales & Desarrollador \\
+Fecha: & Fecha: \\
+\end{tabularx}
+
+\end{document}

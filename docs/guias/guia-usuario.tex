@@ -1,0 +1,241 @@
+\documentclass[11pt,a4paper]{article}
+\newcommand{\guiatitulo}{Guía de usuario}
+\input{estilo-guia}
+
+\begin{document}
+
+\portada{Guía de usuario}{Cómo pedir y reservar en la web de Corrales}{%
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\textbf{Dirigida a:} & Clientes de la pollería que piden por la web o desde la mesa \\
+\textbf{Sistema:} & Corrales Web (sitio público y pedido por QR) \\
+\textbf{Versión:} & 1.0 \quad|\quad 8 de diciembre de 2026 \\
+\textbf{Preparada por:} & Hector Paolo Barazorda Cuellar \\
+\end{tabularx}
+
+\vspace{10pt}
+\begin{nota}[En pocas palabras.]
+No necesitas crear una cuenta. Eliges tus productos, los pagas con tarjeta y los recibes en casa o los recoges en
+tienda. Si estás en el local, escaneas el QR de tu mesa, pagas con tarjeta desde tu celular y tu pedido va directo a cocina. Las capturas de esta guía
+son de un celular; en computadora las pantallas son iguales, con más espacio.
+\end{nota}
+
+\vspace{6pt}
+{\color{gristexto}\small Cada captura tiene marcadores numerados \num{1} \num{2} \num{3}\,\dots\ que corresponden a la
+leyenda de su derecha.}
+
+\vspace{10pt}
+\tableofcontents
+}
+
+\newpage
+% ════════════════════════════════════════════════════════════════════════
+\section{Antes de empezar}
+
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}X@{}}
+\toprule
+\textbf{Qué puedes hacer} & \textbf{Dónde} \\
+\midrule
+Pedir con delivery o recojo en tienda & \boton{Carta} en el menú o en la barra inferior \\
+Pedir y pagar desde tu mesa en el local & Escaneando el código QR de la mesa \\
+Reservar una mesa & \boton{Reservas} \\
+Ver ofertas & \boton{Promociones} \\
+Pedidos para empresas y eventos & \boton{Ventas Corporativas} \\
+\bottomrule
+\end{tabularx}
+
+\begin{importante}[Horario de pedidos en línea:]
+de \textbf{11:00 a.\,m. a 10:00 p.\,m.} Fuera de ese horario la web muestra el aviso
+\textbf{«Tienda cerrada»} y no acepta pagos.
+\end{importante}
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{15cm}
+\section{La pantalla de inicio}
+
+Es lo primero que ves al entrar. Desde aquí llegas a todas las secciones.
+
+\capturamovil{cliente-inicio}{%
+\begin{leyenda}
+\elem{1}{\textbf{Menú} ($\equiv$). Abre el menú lateral con todas las secciones del sitio.}
+\elem{2}{\textbf{Logo Corrales.} Te devuelve al inicio desde cualquier página.}
+\elem{3}{\textbf{Carrito.} Muestra un número rojo con la cantidad de productos que llevas. Tócalo para ver tu pedido.}
+\elem{4}{\textbf{Buscador.} Escribe el nombre de un plato, por ejemplo «broaster».}
+\elem{5}{\textbf{Accesos rápidos:} Carta, Promociones y Ventas Corporativas.}
+\elem{6}{\textbf{Slider de novedades.} Muestra los combos y campañas del momento; usa las flechas o desliza con el dedo.}
+\elem{7}{\textbf{Promos grupales.} \boton{Ver todos} abre la lista completa.}
+\elem{8}{\textbf{Tarjeta de promoción.} Tócala para abrir el producto.}
+\elem{9}{\textbf{Barra inferior} (solo celular): Inicio, Promos, \textbf{Carta} (botón rojo central), Login y Avisos.}
+\end{leyenda}}
+
+\begin{nota}
+La opción \textbf{Login} de la barra inferior es solo para el personal del restaurante. Como cliente no la necesitas.
+\end{nota}
+
+% ════════════════════════════════════════════════════════════════════════
+\section{Pedir por la web}
+
+\necesita{15cm}
+\subsection{Paso 1: elegir en la carta}
+
+\capturamovil{cliente-carta}{%
+\begin{leyenda}
+\elem{1}{\textbf{Categorías.} Ver todo, Pollo a la Brasa, Parrillas, Acompañamientos\,\dots\ Desliza la fila para ver más.}
+\elem{2}{\textbf{Resultados.} Cuántos productos hay en la categoría elegida.}
+\elem{3}{\textbf{Vista.} Cambia entre cuadrícula (dos columnas) y lista.}
+\elem{4}{\textbf{Ordenar.} Ordena por menor o mayor precio.}
+\elem{5}{\textbf{Tarjeta de producto.} Foto, nombre y descripción. Tócala para abrir su ficha.}
+\elem{6}{\textbf{Etiqueta «AHORRA».} Marca combos con precio rebajado.}
+\elem{7}{\textbf{Botón +.} Abre la ficha para personalizar y agregar.}
+\elem{8}{\textbf{Precio} del producto.}
+\end{leyenda}}
+
+\necesita{15cm}
+\subsection{Paso 2: personalizar el producto}
+
+\capturamovil{cliente-producto}{%
+\begin{leyenda}
+\elem{1}{\textbf{Nombre} del producto.}
+\elem{2}{\textbf{Foto} del plato.}
+\elem{3}{\textbf{Precio} actual; cambia si eliges otro tamaño u opciones con costo.}
+\elem{4}{\textbf{Stock.} Cuántas unidades quedan disponibles hoy.}
+\elem{5}{\textbf{Personaliza tu pedido.} Grupos de opciones (acompañante, cremas, bebida). Los marcados
+  \estado{corrales}{Requerido} deben completarse; al elegir cambian a \estado{verde}{Completado}.}
+\elem{6}{\textbf{Cantidad.} Botones -- y + para cambiar las unidades.}
+\elem{7}{\boton{Agregar al carrito}: lo guarda y puedes seguir comprando.}
+\elem{8}{\boton{Comprar ahora}: lo agrega y te lleva directo al pago. Muestra el total.}
+\end{leyenda}}
+
+\begin{nota}[¿El botón está gris?]
+Falta elegir una opción requerida. Al tocarlo, la web te lleva al grupo pendiente y lo marca con
+«Falta completar esta sección».
+\end{nota}
+
+\necesita{15cm}
+\subsection{Paso 3: revisar el carrito}
+
+\capturamovil{cliente-carrito}{%
+\begin{leyenda}
+\elem{1}{\textbf{Volver} a la página anterior.}
+\elem{2}{\boton{Vaciar carrito}: quita todos los productos.}
+\elem{3}{\boton{Editar}: cambia las opciones elegidas de ese producto.}
+\elem{4}{\textbf{Cantidad.} La papelera (o --) quita una unidad; + agrega otra.}
+\elem{5}{\textbf{Ver detalle del pedido.} Despliega las opciones elegidas.}
+\elem{6}{\textbf{Resumen de pedido.} Subtotal, costo de delivery y total a pagar.}
+\elem{7}{\boton{Seguir comprando}: vuelve a la carta sin perder lo elegido.}
+\elem{8}{\boton{Ir a pagar}: pasa al checkout.}
+\end{leyenda}}
+
+\necesita{15cm}
+\subsection{Paso 4: completar el checkout}
+
+El checkout tiene tres pasos. El paso actual se marca en rojo.
+
+\capturamovil{cliente-checkout}{%
+\begin{leyenda}
+\elem{1}{\textbf{Progreso:} \textbf{1} Cliente \flecha\ \textbf{2} Entrega \flecha\ \textbf{3} Pago.}
+\elem{2}{\textbf{Datos del Cliente.} Primer paso.}
+\elem{3}{\textbf{Nombre completo}, por ejemplo «Juan Pérez».}
+\elem{4}{\textbf{Teléfono / WhatsApp} de 9 dígitos. Te escribiremos aquí si hay algún detalle con tu pedido.}
+\elem{5}{\textbf{Aviso de uso de datos.} Tus datos solo se usan para confirmar y entregar el pedido.}
+\end{leyenda}
+
+\medskip
+\textbf{Paso 2, Datos de Entrega.} Elige \boton{Delivery} o \boton{Recojo en tienda}. Para delivery escribe la
+dirección o toca \boton{Usar mi ubicación actual} y acepta el permiso del navegador; verás
+«Ubicación capturada correctamente». Puedes dejar una nota, por ejemplo «Sin cremas, la puerta es roja».
+
+\medskip
+\textbf{Paso 3, Pago.} Se abre la ventana segura de pago (Culqi). Escribe los datos de tu tarjeta y confirma.}
+
+\begin{enumerate}
+\item Al aprobarse el pago verás la confirmación y tu pedido llega a la cocina al instante.
+\item Si aparece \textbf{«Pago rechazado»}, el banco no aceptó la tarjeta: no se te cobra y puedes probar con otra.
+\item Si eliges recojo en tienda, acércate al local con tu nombre y número de pedido.
+\end{enumerate}
+
+\necesita{7cm}
+\section{Pedir desde la mesa (código QR)}
+
+Cuando estás en el local, cada mesa tiene un código QR impreso.
+
+\begin{enumerate}
+\item Abre la cámara de tu celular y apunta al código QR de la mesa. Toca el enlace que aparece.
+\item Se abre la carta con tu mesa ya identificada («Abriendo tu mesa\dots»).
+\item Elige tus platos igual que en la web.
+\item Escribe tu nombre y, si quieres, una nota (por ejemplo «Sin cremas, salsa aparte»).
+\item Toca \boton{Pagar S/ \dots\ y enviar a cocina}. El botón muestra el total; en la mesa no se cobra delivery.
+\item Se abre la ventana segura de pago (Culqi). Escribe los datos de tu tarjeta y confirma.
+\item Al aprobarse verás «¡Pago confirmado! Pedido \#\dots\ enviado a cocina». El pedido llega a cocina con el
+número de tu mesa y \textbf{ya no tienes que pagar en caja}.
+\end{enumerate}
+
+\begin{nota}[¿El QR no abre la carta?]
+Avisa al mozo: la mesa puede estar desactivada o su código fue renovado.
+\end{nota}
+
+\begin{nota}[¿El pago fue rechazado?]
+El pedido no se envía a cocina y no se te cobra nada. Prueba con otra tarjeta.
+\end{nota}
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{15cm}
+\section{Reservar una mesa}
+
+\capturamovil{cliente-reservas}{%
+Abre \boton{Reservas} desde el menú y completa el formulario:
+
+\medskip
+\begin{tabularx}{\linewidth}{@{}L{3.1cm}X@{}}
+\toprule
+\textbf{Campo} & \textbf{Qué escribir} \\
+\midrule
+Nombre completo & A nombre de quién va la reserva \\
+Teléfono / WhatsApp & 9 dígitos; por aquí te confirmamos \\
+Fecha & Día de la visita \\
+Hora & Elige una hora de la lista \\
+N.º de personas & Cuántos serán \\
+Notas adicionales & Cumpleaños, silla para bebé, alergias \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+Toca \boton{Confirmar Reserva por WhatsApp} y envía el mensaje que se abre. El restaurante te responde
+por WhatsApp para confirmar.}
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{7cm}
+\section{Otros servicios del sitio}
+
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}X@{}}
+\toprule
+\textbf{Sección} & \textbf{Para qué sirve} \\
+\midrule
+Promociones & Ofertas y combos vigentes \\
+Ventas corporativas & Pedidos para empresas, eventos y grupos grandes \\
+Trabaja con nosotros & Enviar tu postulación con tus datos de contacto \\
+Contáctanos y Encuesta & En la sección institucional del pie de página \\
+Libro de reclamaciones & Registro oficial de quejas y reclamos \\
+Avisos (barra inferior) & Novedades y anuncios del restaurante \\
+\bottomrule
+\end{tabularx}
+
+% ════════════════════════════════════════════════════════════════════════
+\necesita{7cm}
+\section{Si algo no funciona}
+
+\begin{tabularx}{\textwidth}{@{}L{4.4cm}L{4.4cm}X@{}}
+\toprule
+\textbf{Mensaje o problema} & \textbf{Por qué pasa} & \textbf{Qué hacer} \\
+\midrule
+«Tienda cerrada» & Fuera del horario 11:00--22:00 & Pide dentro del horario \\
+«Pago rechazado» & El banco no aceptó la tarjeta & Prueba otra tarjeta; no se cobró nada \\
+«No se pudo obtener la ubicación» & El navegador no tiene permiso de ubicación & Activa el permiso o escribe la dirección \\
+«Agregar al carrito» en gris & Falta una opción requerida & Completa el grupo marcado como Requerido \\
+El QR de la mesa no abre & Mesa desactivada o QR renovado & Avisa al mozo \\
+\bottomrule
+\end{tabularx}
+
+\vspace{8pt}
+Para cualquier otra consulta escríbenos por WhatsApp con el botón verde del sitio.
+
+\end{document}

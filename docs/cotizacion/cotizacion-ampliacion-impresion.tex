@@ -1,0 +1,321 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{hyperref}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+
+\definecolor{primario}{HTML}{C0392B}
+\definecolor{secundario}{HTML}{2C3E50}
+\definecolor{acento}{HTML}{F39C12}
+\definecolor{fondosuave}{HTML}{FDF6F0}
+\definecolor{grisclaro}{HTML}{ECF0F1}
+\definecolor{gristexto}{HTML}{555555}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\small\color{gristexto}\textbf{Pollería \& Fastfood Corrales} — Ampliación: Impresión y Puesta en Línea}
+\fancyhead[R]{\small\color{gristexto}Diciembre 2026}
+\fancyfoot[C]{\small\color{gristexto}Página \thepage}
+
+\titleformat{\section}{\large\bfseries\color{primario}}{}{0em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\color{secundario}}{}{0em}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\newtcolorbox{cajadestacada}[1][]{
+  enhanced, breakable,
+  colback=fondosuave, colframe=primario,
+  boxrule=1.2pt, arc=4pt,
+  left=10pt, right=10pt, top=8pt, bottom=8pt, #1
+}
+\newtcolorbox{cajainfo}[1][]{
+  enhanced,
+  colback=grisclaro, colframe=secundario,
+  boxrule=0.8pt, arc=3pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt, #1
+}
+\newcommand{\precio}[1]{\textbf{\color{primario}#1}}
+\newcommand{\ok}{\textbf{\color{teal}Cumplido}}
+\newcommand{\pend}{\textbf{\color{primario}Pendiente}}
+
+\begin{document}
+\thispagestyle{empty}
+
+\begin{tcolorbox}[enhanced, sharp corners,
+  colback=secundario, colframe=secundario,
+  left=20pt, right=20pt, top=24pt, bottom=24pt]
+  {\color{white}\Huge\bfseries Propuesta de Ampliación}\\[6pt]
+  {\color{acento}\large\bfseries Impresión de Boletas, Comandas de Cocina, Registro de Clientes y Puesta en Línea}\\[14pt]
+  {\color{white!80!gray}\normalsize
+    Preparada para: \textbf{Pollería \& Fastfood Corrales}\\
+    Desarrollador: \textbf{Hector Paolo Barazorda Cuellar}\\
+    Fecha: 3 de diciembre de 2026 \quad|\quad Versión: 3.0\\
+    Complementa la Propuesta Comercial v1.2 del 2 de abril de 2026
+  }
+\end{tcolorbox}
+
+\vspace{10pt}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Estado del Proyecto Original}
+% ══════════════════════════════════════════════════════════════════════════════
+
+Los entregables de la propuesta original (S/ 950.00) se encuentran implementados y operativos, y se amplían con módulos adicionales no incluidos en el alcance inicial.
+
+\begin{tabularx}{\textwidth}{Xr}
+  \toprule
+  \rowcolor{grisclaro}
+  Entregable & Estado \\
+  \midrule
+  Sitio público: inicio, carta por categorías, búsqueda, detalle de producto con variantes y opciones & \ok \\
+  \rowcolor{fondosuave}
+  Carrito persistente, checkout (datos de entrega y pago) y pago con Yape & \ok \\
+  Panel de administración: pedidos activos en tiempo real, historial, productos, categorías, banners, contenido y footer & \ok \\
+  \rowcolor{fondosuave}
+  Gestión de repartidores y app de delivery (PWA) & \ok \\
+  Reservas de mesa & \ok \\
+  \rowcolor{fondosuave}
+  Parametrización inicial de la carta & \ok \\
+  \textbf{Adicional:} Facturación electrónica Nubefact / SUNAT (módulo de comprobantes) & \textbf{\color{acento}Parcial} \\
+  \rowcolor{fondosuave}
+  Dominio propio y hosting de producción & \pend \\
+  \textbf{Nuevo:} Registro de clientes, reseñas, encuestas y puntos canjeables & \pend \\
+  \bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+\begin{cajadestacada}
+  \textbf{\color{secundario}Saldo pendiente de la propuesta anterior (v1.2):}
+  \precio{S/ 400.00}\\[2pt]
+  Del desarrollo original de S/ 950.00 existe un saldo por cancelar de S/ 400.00. Este monto es independiente de la presente ampliación y se detalla en el resumen de pagos.
+\end{cajadestacada}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Facturación Electrónica: Estado y Plan de Nubefact}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\begin{cajadestacada}
+  \textbf{\color{secundario}Estado actual: implementada parcialmente.}\\[2pt]
+  El módulo de facturación ya está programado e integrado con la API de Nubefact, pero hoy funciona únicamente con una \textbf{cuenta de prueba (demo)}. Para emitir comprobantes reales con validez ante SUNAT \textbf{solo falta que el negocio contrate un plan con el proveedor} y me entregue la URL y el token de su cuenta; la activación en la plataforma toma menos de un día.
+\end{cajadestacada}
+
+\vspace{6pt}
+Nubefact ofrece dos planes. El negocio debe elegir uno (los precios los fija y cobra Nubefact directamente; no forman parte de esta cotización):
+
+\begin{tabularx}{\textwidth}{>{\bfseries\color{secundario}}p{3.6cm}XX}
+  \toprule
+  \rowcolor{grisclaro}
+  & Nubefact Online & Integración vía TXT-JSON (API) \\
+  \midrule
+  Precio referencial & S/ 70.00 al mes & S/ 70.00 al mes \\
+  \rowcolor{fondosuave}
+  Pago anual & S/ 700.00 & S/ 700.00 \\
+  Uso & Se emite manualmente desde la aplicación web de Nubefact & Se emite \textbf{automáticamente desde la plataforma de Corrales} (API REST) \\
+  \rowcolor{fondosuave}
+  Límite & Hasta 500 comprobantes al mes & Hasta 500 comprobantes al mes \\
+  Incluye & Certificado digital, conexión SUNAT en 24 h, locales y usuarios sin límite & Certificado digital, conexión SUNAT en 24 h, sin costo de implementación \\
+  \rowcolor{fondosuave}
+  Compatible con esta plataforma & No & \textbf{Sí --- plan recomendado} \\
+  \bottomrule
+\end{tabularx}
+
+\vspace{4pt}
+{\small\color{gristexto}Precios de Nubefact vigentes a la fecha de esta propuesta, sujetos a cambio por el proveedor. Comprobantes adicionales sobre 500 al mes se cotizan con Nubefact. Garantía de devolución de 7 días según el proveedor.}
+
+\vspace{4pt}
+\begin{cajainfo}
+  \textbf{Recomendación:} contratar \textbf{Integración vía TXT-JSON}, ya que es el plan con el que la plataforma emite boletas y facturas de forma automática, y es requisito para que la impresión de boletas de esta ampliación funcione con comprobantes reales.
+\end{cajainfo}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Alcance de la Ampliación}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{1. Impresión de boletas de venta}
+\begin{itemize}[leftmargin=18pt, itemsep=2pt]
+  \item Ticket optimizado para impresora térmica de 80 mm (y compatible con 58 mm).
+  \item Contenido: datos del negocio, serie y correlativo, detalle de ítems con variantes y opciones, totales, IGV y código QR de SUNAT.
+  \item Botón \textit{Imprimir} desde el panel de pedidos y el módulo de facturación.
+  \item Opción de impresión automática al emitir la boleta electrónica.
+  \item Reimpresión desde el historial.
+\end{itemize}
+
+\subsection{2. Impresión de comanda en cocina}
+\begin{itemize}[leftmargin=18pt, itemsep=2pt]
+  \item Ticket de preparación con número de pedido, hora, tipo (delivery / recojo / local) y cliente.
+  \item Detalle de productos con variantes, guarniciones, salsas y notas especiales, en letra grande para lectura rápida.
+  \item Impresión automática al ingresar un pedido nuevo (en tiempo real) o al confirmarlo, a elección del negocio.
+  \item Reimpresión manual desde el panel.
+\end{itemize}
+
+\subsection{3. Integración con hardware y pruebas}
+\begin{itemize}[leftmargin=18pt, itemsep=2pt]
+  \item Configuración de impresora(s) en caja y cocina, y asignación de qué documento imprime cada una.
+  \item Pruebas en sitio, ajuste de formato y capacitación al personal.
+\end{itemize}
+
+\subsection{4. Registro de clientes, reseñas, encuestas y puntos}
+\begin{itemize}[leftmargin=18pt, itemsep=2pt]
+  \item \textbf{Registro e inicio de sesión de clientes} en la web (celular y computadora): el cliente crea su cuenta para guardar sus datos y ver su historial de pedidos.
+  \item \textbf{Reseñas:} calificación promedio (por ejemplo 5.0) calculada automáticamente, como en las demás plataformas, y reseñas de clientes \textbf{configurables desde administración} (mostrar, ocultar o moderar).
+  \item \textbf{Encuestas desde administración:} el negocio crea encuestas (por ejemplo, qué plato prefieren para Navidad: pollo, pavo al horno u otro) o encuestas de satisfacción, y se muestran en la misma tarjeta de reseñas. Se ven los resultados por encuesta.
+  \item \textbf{Puntos por encuesta respondida:} el cliente registrado acumula puntos por cada encuesta, que puede \textbf{canjear por descuentos} u otros beneficios definidos por el negocio. El administrador configura cuántos puntos otorga cada encuesta y las recompensas disponibles.
+\end{itemize}
+
+\subsection{5. Comparativo de proveedores para \texttt{polleria-corrales.com}}
+\vspace{4pt}
+{\small
+\begin{tabularx}{\textwidth}{lXXX}
+  \toprule
+  \rowcolor{grisclaro}
+  & Hostinger & GoDaddy & DonDominio \\
+  \midrule
+  Periodo cotizado & 3 años & 3 años & 2 años \\
+  \rowcolor{fondosuave}
+  Total del periodo & US\$ 38.99 & S/ 149.99 & € 33.90 (€ 41.02 con IVA) \\
+  Costo por año & \textbf{US\$ 12.99} & \textbf{S/ 50.00} & \textbf{€ 16.95} (€ 20.51 con IVA) \\
+  \rowcolor{fondosuave}
+  Precio regular & US\$ 19.99 por año & S/ 74.99 por año & --- \\
+  Renovación & US\$ 19.49 por año & S/ 224.97 cada 3 años (S/ 74.99 por año) & No indicada \\
+  \rowcolor{fondosuave}
+  Cargos extra & ICANN US\$ 0.60 e impuestos & Protección completa opcional: S/ 29.99 por año & IVA 21\% \\
+  Privacidad del dominio & Incluida & Opcional (paga) & No indicada \\
+  \midrule
+  \rowcolor{grisclaro}
+  \textbf{Total a pagar por 3 años} & \textbf{US\$ 61.00} & \textbf{S/ 172.49} (S/ 275.95 si se agrega la protección completa) & \textbf{€ 70.76} con IVA (estimado) \\
+  \bottomrule
+\end{tabularx}
+}
+
+\vspace{4pt}
+\noindent{\small\textbf{Detalle del dominio (Hostinger, referencial en US\$):} registro de \texttt{polleria-corrales.com} por \textbf{3 años}. Precio del carrito: US\$ 38.99 (equivale a US\$ 12.99 por año; precio regular US\$ 19.99 por año) más tarifa ICANN de US\$ 0.60 e impuestos, es decir US\$ 46.72. Como el precio del dominio es variable, el monto presupuestado se fija en \textbf{US\$ 61.00} por los 3 años, equivalente a \textbf{S/ 213.50} (T.C. S/ 3.50). Se renueva después a US\$ 19.49 por año. Incluye protección de privacidad sin costo. Los precios en dólares pueden variar según el tipo de cambio y las promociones vigentes del proveedor.}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Inversión Detallada}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\noindent\textbf{\color{secundario}A. Desarrollo de la ampliación (Pago único)}
+
+\vspace{4pt}
+\begin{tabularx}{\textwidth}{Xrr}
+  \toprule
+  \rowcolor{grisclaro}
+  Concepto & Cant. & Total (PEN) \\
+  \midrule
+  Impresión de boletas de venta (ticket térmico, QR, reimpresión) & 1 & \precio{S/ 200.00} \\
+  \rowcolor{fondosuave}
+  Impresión de comandas en cocina (automática y manual) & 1 & \precio{S/ 200.00} \\
+  Integración con impresoras, pruebas en sitio y capacitación & 1 & \precio{S/ 100.00} \\
+  \rowcolor{fondosuave}
+  Registro de clientes, reseñas, encuestas y puntos canjeables & 1 & \precio{S/ 500.00} \\
+  \midrule
+  \rowcolor{grisclaro}
+  \multicolumn{2}{l}{\textbf{Subtotal ampliación}} & \textbf{S/ 1,000.00} \\
+  \bottomrule
+\end{tabularx}
+
+\vspace{10pt}
+\noindent\textbf{\color{secundario}B. Infraestructura pendiente (Costos estimados)}
+
+\vspace{4pt}
+\begin{tabularx}{\textwidth}{Xrr}
+  \toprule
+  \rowcolor{grisclaro}
+  Servicio & Proveedor & Costo aprox. (PEN) \\
+  \midrule
+  Dominio \texttt{polleria-corrales.com} por 3 años (presupuesto referencial US\$ 61.00, T.C. S/ 3.50) & Hostinger & \precio{S/ 213.50} \\
+  \rowcolor{fondosuave}
+  Hosting / Despliegue Cloud & Vercel / Cloudinary & \precio{S/ 90.00} \\
+  Plan Nubefact anual (facturación electrónica, hasta 500 comprobantes al mes) & Nubefact & \precio{S/ 700.00} \\
+  \midrule
+  \rowcolor{grisclaro}
+  \multicolumn{2}{l}{\textbf{Subtotal infraestructura}} & \textbf{S/ 1,003.50} \\
+  \bottomrule
+\end{tabularx}
+
+
+\vspace{12pt}
+\begin{tabularx}{\textwidth}{Xr}
+  \toprule
+  \rowcolor{secundario}
+  \color{white}\textbf{INVERSIÓN TOTAL DE ESTA PROPUESTA} & \color{acento}\textbf{S/ 2,003.50} \\
+  \bottomrule
+\end{tabularx}
+
+\vspace{8pt}
+\noindent\textbf{\color{secundario}Resumen de pagos}
+
+\vspace{4pt}
+\begin{tabularx}{\textwidth}{Xr}
+  \toprule
+  \rowcolor{grisclaro}
+  Concepto & Monto (PEN) \\
+  \midrule
+  Saldo pendiente de la propuesta v1.2 (desarrollo original) & \precio{S/ 400.00} \\
+  \rowcolor{fondosuave}
+  Ampliación: impresión, cocina, registro de clientes, reseñas y puntos & S/ 1,000.00 \\
+  Infraestructura: dominio (3 años), hosting y Nubefact (primer año) & S/ 1,003.50 \\
+  \midrule
+  \rowcolor{secundario}
+  \color{white}\textbf{TOTAL GENERAL POR CANCELAR} & \color{acento}\textbf{S/ 2,403.50} \\
+  \bottomrule
+\end{tabularx}
+
+\vspace{10pt}
+\begin{cajainfo}
+  \textbf{Condiciones de pago:}
+  \begin{itemize}[leftmargin=14pt, itemsep=2pt]
+    \item \textbf{Ampliación (S/ 1,000.00):} 50\% al aprobar (S/ 500.00) y 50\% a la entrega con pruebas en sitio (S/ 500.00).
+    \item \textbf{Infraestructura (S/ 1,003.50):} 100\% al aprobar, pues se paga directamente a los proveedores (dominio, hosting y Nubefact).
+  \end{itemize}
+\end{cajainfo}
+
+\vspace{8pt}
+\begin{cajadestacada}
+  \textbf{\color{secundario}No incluido / a cargo del cliente}
+  \begin{itemize}[leftmargin=14pt, itemsep=2pt]
+    \item Compra de impresoras térmicas, rollos de papel y cableado o red. Compatibles: ESC/POS de 80 mm, conexión USB o red (LAN/Wi-Fi). Se asesora la compra del modelo adecuado sin costo.
+    \item Pedidos desde la mesa con código QR, generación de QR y mapa de mesas.
+    \item Renovación del dominio (US\$ 19.49 por año en Hostinger), del hosting y del plan de Nubefact (S/ 700.00 anuales) a partir del segundo año.
+  \end{itemize}
+\end{cajadestacada}
+
+\vspace{12pt}
+\begin{tcolorbox}[enhanced, sharp corners,
+  colback=primario, colframe=primario,
+  left=16pt, right=16pt, top=10pt, bottom=10pt]
+  {\color{white}\bfseries Propuesta con validez de 30 días.}\\[4pt]
+  {\color{white!85!gray}\small
+    Contacto: \textbf{Hector Paolo Barazorda Cuellar} \quad|\quad \textbf{900746218}}
+\end{tcolorbox}
+
+\vspace{40pt}
+\noindent
+\begin{tabularx}{\textwidth}{XX}
+  \centering
+  \rule{6.5cm}{0.4pt}\\[4pt]
+  {\small\color{gristexto}\textbf{Hector Paolo Barazorda Cuellar}}\\
+  {\small\color{gristexto}Desarrollador}
+  &
+  \centering
+  \rule{6.5cm}{0.4pt}\\[4pt]
+  {\small\color{gristexto}\textbf{Representante Legal}}\\
+  {\small\color{gristexto}Pollería \& Fastfood Corrales}
+\end{tabularx}
+
+\end{document}
