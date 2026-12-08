@@ -1,0 +1,40 @@
+/* Animaciones de la UI (la escena 3D se anima en Tray3D.tsx). */
+
+.hint {
+  animation: hint 2.4s ease-in-out infinite;
+}
+
+.pop {
+  animation: pop 0.3s ease-out;
+}
+
+@keyframes hint {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint,
+  .pop {
+    animation: none;
+  }
+}
