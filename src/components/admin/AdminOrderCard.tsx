@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { orderOrigin } from "@/lib/orders/channel";
 import { printReceipt, printStationTickets } from "@/lib/print";
 import type { AdminOrder, AdminOrderStatus, DeliveryProfile } from "@/types/admin";
 
@@ -71,11 +72,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
               {label}
             </span>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-surface-container-high text-secondary">
-              {order.delivery_type === "delivery"
-                ? "Delivery"
-                : order.delivery_type === "dine_in"
-                  ? `Mesa ${order.table_label ?? "?"}`
-                  : "Recojo"}
+              {orderOrigin(order)}
             </span>
           </div>
         </div>

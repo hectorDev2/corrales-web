@@ -9,10 +9,12 @@ import {
   getDeliveryProfiles,
   updateOrderStatus,
 } from "@/lib/api/admin";
+import { countByChannel, orderChannel, type SalesChannel } from "@/lib/orders/channel";
 import { supabase } from "@/lib/supabase";
 import type { AdminOrder, AdminOrderStatus, DeliveryProfile } from "@/types/admin";
 
 import { AdminOrderCard } from "./AdminOrderCard";
+import { ChannelTabs } from "./ChannelTabs";
 import { PAGE_CONTAINER, PageHeader } from "./PageHeader";
 import { PushNotificationBanner } from "./PushNotificationBanner";
 
@@ -20,6 +22,7 @@ export function AdminPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [deliveryProfiles, setDeliveryProfiles] = useState<DeliveryProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [channel, setChannel] = useState<SalesChannel>("ventas");
 
   async function fetchOrders() {
     try {
@@ -77,6 +80,8 @@ export function AdminPage() {
   const activeOrders = orders.filter(
     (o) => o.status !== "entregado" && o.status !== "cancelado",
   );
+  const channelCounts = countByChannel(activeOrders);
+  const channelOrders = activeOrders.filter((o) => orderChannel(o) === channel);
 
   return (
     <div className={PAGE_CONTAINER}>
@@ -84,6 +89,8 @@ export function AdminPage() {
 
       {/* Push notifications */}
       <PushNotificationBanner />
+
+      <ChannelTabs value={channel} onChange={setChannel} counts={channelCounts} />
 
       {/* Orders */}
       <section>
@@ -96,7 +103,7 @@ export function AdminPage() {
               progress_activity
             </span>
           </div>
-        ) : activeOrders.length === 0 ? (
+        ) : channelOrders.length === 0 ? (
           <div className="flex flex-col items-center py-16 text-on-surface-variant gap-3">
             <span
               className="material-symbols-outlined text-5xl text-outline"
@@ -104,11 +111,13 @@ export function AdminPage() {
             >
               receipt_long
             </span>
-            <p className="font-bold text-sm">Sin pedidos activos</p>
+            <p className="font-bold text-sm">
+              {channel === "ventas" ? "Sin ventas en el local por ahora" : "Sin pedidos de delivery por ahora"}
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {activeOrders.map((order) => (
+            {channelOrders.map((order) => (
               <AdminOrderCard
                 key={order.id}
                 order={order}

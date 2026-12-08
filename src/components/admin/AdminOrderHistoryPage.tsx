@@ -6,8 +6,15 @@ import { toast } from "sonner";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { getOrderHistory } from "@/lib/api/admin";
 import { addDaysISO, todayISO } from "@/lib/dates";
+import {
+  countByChannel,
+  orderChannel,
+  orderOrigin,
+  type SalesChannel,
+} from "@/lib/orders/channel";
 import type { AdminOrder, AdminOrderStatus } from "@/types/admin";
 
+import { ChannelTabs } from "./ChannelTabs";
 import { PAGE_CONTAINER, PageHeader } from "./PageHeader";
 
 type StatusFilter = "all" | AdminOrderStatus;
@@ -52,6 +59,7 @@ export function AdminOrderHistoryPage() {
   const [range, setRange] = useState(() => ({ from: addDaysISO(todayISO(), -6), to: todayISO() }));
   const { from, to } = range;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [channel, setChannel] = useState<SalesChannel>("ventas");
 
   const fetchHistory = useCallback(async () => {
     setLoading(true);
@@ -71,9 +79,12 @@ export function AdminOrderHistoryPage() {
     fetchHistory();
   }, [fetchHistory]);
 
-  const totalRevenue = orders
-    .filter((o) => o.status === "entregado")
-    .reduce((sum, o) => sum + o.total, 0);
+  const revenueOf = (list: AdminOrder[]) =>
+    list.filter((o) => o.status === "entregado").reduce((sum, o) => sum + o.total, 0);
+  const channelOrders = orders.filter((o) => orderChannel(o) === channel);
+  const totalRevenue = revenueOf(channelOrders);
+  const channelRevenue = (c: SalesChannel) =>
+    `S/ ${revenueOf(orders.filter((o) => orderChannel(o) === c)).toFixed(2)} en ingresos`;
 
   return (
     <div className={PAGE_CONTAINER}>
@@ -99,6 +110,13 @@ export function AdminOrderHistoryPage() {
         }
       />
 
+      <ChannelTabs
+        value={channel}
+        onChange={setChannel}
+        counts={countByChannel(orders)}
+        extra={{ ventas: channelRevenue("ventas"), delivery: channelRevenue("delivery") }}
+      />
+
       {/* Stats */}
       <div className="grid grid-cols-3 gap-2 md:gap-4">
         <div className="bg-surface-container-lowest rounded-2xl p-3 shadow-sm">
@@ -107,12 +125,12 @@ export function AdminOrderHistoryPage() {
         </div>
         <div className="bg-surface-container-lowest rounded-2xl p-3 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-widest text-secondary mb-1">Total</p>
-          <p className="text-base font-black text-on-surface leading-none">{orders.length}</p>
+          <p className="text-base font-black text-on-surface leading-none">{channelOrders.length}</p>
         </div>
         <div className="bg-surface-container-lowest rounded-2xl p-3 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-widest text-secondary mb-1">Cancelados</p>
           <p className="text-base font-black text-error leading-none">
-            {orders.filter((o) => o.status === "cancelado").length}
+            {channelOrders.filter((o) => o.status === "cancelado").length}
           </p>
         </div>
       </div>
@@ -150,7 +168,7 @@ export function AdminOrderHistoryPage() {
               progress_activity
             </span>
           </div>
-        ) : orders.length === 0 ? (
+        ) : channelOrders.length === 0 ? (
           <div className="flex flex-col items-center py-16 text-on-surface-variant gap-3">
             <span
               className="material-symbols-outlined text-5xl text-outline"
@@ -162,7 +180,7 @@ export function AdminOrderHistoryPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {orders.map((order) => (
+            {channelOrders.map((order) => (
               <HistoryOrderCard key={order.id} order={order} />
             ))}
           </div>
@@ -194,11 +212,7 @@ function HistoryOrderCard({ order }: { order: AdminOrder }) {
               {label}
             </span>
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-surface-container-high text-secondary">
-              {order.delivery_type === "delivery"
-                ? "Delivery"
-                : order.delivery_type === "dine_in"
-                  ? `Mesa ${order.table_label ?? "?"}`
-                  : "Recojo"}
+              {orderOrigin(order)}
             </span>
           </div>
 
