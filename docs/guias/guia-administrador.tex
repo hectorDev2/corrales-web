@@ -272,11 +272,14 @@ o \estado{corrales}{Cancelada}.
 Consulta los pedidos ya terminados, para cuadre de caja y consultas de clientes.
 
 \begin{itemize}
-\item \textbf{Período:} elige las fechas a consultar y pulsa actualizar.
+\item \textbf{Período:} elige las fechas a consultar. Los días se cuentan en hora de Perú, de 00:00 a 23:59.
+\item \textbf{Se actualiza solo:} cuando un pedido se entrega o se cancela, aparece aquí en uno o dos segundos y los
+  totales se recalculan, sin recargar. \boton{Actualizar} fuerza una recarga si la conexión se cortó.
 \item \textbf{Pestañas Ventas y Delivery:} igual que en Pedidos, separan los canales. Cada pestaña muestra su número de pedidos y sus ingresos del período, para cuadrar caja por separado.
 \item \textbf{Resumen superior:} ingresos, total de pedidos y cancelados de la pestaña elegida.
 \item \textbf{Filtros por estado:} Todos, Por aceptar, Preparando, Listos, En camino, Entregados y Cancelados.
-\item Cada pedido indica el tipo (Delivery, Recojo) y el método de pago (Tarjeta, Efectivo, Yape).
+\item Cada pedido indica su origen (Mesa N · QR, Recojo · Web o Delivery · Web) y el método de pago (Tarjeta,
+  Efectivo, Yape).
 \end{itemize}
 
 % ════════════════════════════════════════════════════════════════════════
@@ -465,5 +468,35 @@ dinero o pedidos reales y van primero.
 Pollería \& Fastfood Corrales & Desarrollador \\
 Fecha: & Fecha: \\
 \end{tabularx}
+
+
+\vspace{24pt}
+\necesita{12cm}
+\section{Pagos en modo prueba}
+
+Mientras Culqi no tenga sus llaves configuradas, el sitio \textbf{simula} el pago para poder probar los flujos 1, 2 y
+5 con el cliente. No se cobra dinero real.
+
+\noindent\begin{minipage}[t]{0.36\textwidth}
+\vspace{0pt}
+{\setlength{\fboxsep}{0pt}\fcolorbox{grisborde}{white}{\includegraphics[width=\dimexpr\linewidth-0.8pt]{pago-modo-prueba}}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.6\textwidth}
+\vspace{0pt}
+\begin{enumerate}
+\item Al pagar se abre una ventana marcada \textbf{MODO PRUEBA} en lugar de la de Culqi.
+\item \boton{Autocompletar (aprobada)} llena tarjeta 4111 1111 1111 1111, vencimiento, CVV y correo al azar.
+  Al pagar, el pedido llega a cocina.
+\item \boton{Autocompletar (rechazada)} usa la tarjeta 4000 0200 0000 0000: el pago se rechaza y el pedido
+  queda Cancelado.
+\item También se pueden escribir los datos a mano; se validan igual que en Culqi.
+\end{enumerate}
+\end{minipage}
+
+\begin{importante}[Antes de abrir al público.]
+Configura en Vercel \texttt{NEXT\_PUBLIC\_CULQI\_PUBLIC\_KEY} y \texttt{CULQI\_PRIVATE\_KEY} y vuelve a desplegar.
+Desde ese momento aparece la ventana real de Culqi y los pagos de prueba dejan de aceptarse. Cancela los pedidos
+de prueba: quedaron registrados como pagados con Tarjeta.
+\end{importante}
 
 \end{document}
