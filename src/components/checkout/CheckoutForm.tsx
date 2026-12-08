@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -14,6 +13,7 @@ import { useCartStore } from "@/store/cart";
 import { type CheckoutFormData, checkoutSchema } from "./checkoutSchema";
 import { openCulqiModal } from "./culqiCheckout";
 import { MapboxAutocomplete, reverseGeocode } from "./MapboxAutocomplete";
+import { OrderConfirmation } from "./OrderConfirmation";
 import { OrderSummary } from "./OrderSummary";
 import { UpsellSection } from "./UpsellSection";
 
@@ -33,7 +33,6 @@ const CHECKOUT_STEPS: Array<{ number: CheckoutStep; label: string }> = [
 
 export function CheckoutForm() {
   const { items, total, clearCart } = useCartStore();
-  const router = useRouter();
   const [storeOpen, setStoreOpen] = useState(false);
   const [activeStep, setActiveStep] = useState<CheckoutStep>(1);
   const [highestStepReached, setHighestStepReached] = useState<CheckoutStep>(1);
@@ -47,6 +46,11 @@ export function CheckoutForm() {
   const [mapboxCoords, setMapboxCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locLoading, setLocLoading] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
+  const [confirmed, setConfirmed] = useState<{
+    orderNumber: number;
+    paid: boolean;
+    pickup: boolean;
+  } | null>(null);
   const [needsHouseNumber, setNeedsHouseNumber] = useState(false);
   const [baseAddress, setBaseAddress] = useState("");
 
@@ -140,9 +144,9 @@ export function CheckoutForm() {
 
           const { orderNumber } = (await res.json()) as { orderNumber: number };
 
-          toast.success(`¡Pedido #${orderNumber} confirmado! Te contactaremos pronto.`);
           clearCart();
-          router.push("/");
+          setConfirmed({ orderNumber, paid: true, pickup: data.deliveryType === "pickup" });
+          window.scrollTo({ top: 0 });
         } catch (err) {
           toast.error(err instanceof Error ? err.message : "No pudimos procesar el pago.");
         } finally {
@@ -175,9 +179,9 @@ export function CheckoutForm() {
         items,
         total: total(),
       });
-      toast.success(`¡Pedido #${orderNumber} confirmado! Te contactaremos pronto.`);
       clearCart();
-      router.push("/");
+      setConfirmed({ orderNumber, paid: false, pickup: data.deliveryType === "pickup" });
+      window.scrollTo({ top: 0 });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No pudimos crear el pedido.");
     } finally {
@@ -204,6 +208,22 @@ export function CheckoutForm() {
 
   function goToStep(step: CheckoutStep) {
     if (step <= highestStepReached) setActiveStep(step);
+  }
+
+  if (confirmed) {
+    return (
+      <OrderConfirmation
+        title={`${confirmed.paid ? "¡Pago confirmado! " : ""}Pedido #${confirmed.orderNumber} recibido`}
+        message={
+          (confirmed.pickup
+            ? "Ya lo estamos preparando. Te avisaremos cuando esté listo para recoger."
+            : "Ya lo estamos preparando y te lo llevaremos a tu dirección.") +
+          (confirmed.paid ? "" : " Pagas al recibirlo.")
+        }
+        actionHref="/"
+        actionLabel="Volver al inicio"
+      />
+    );
   }
 
   return (

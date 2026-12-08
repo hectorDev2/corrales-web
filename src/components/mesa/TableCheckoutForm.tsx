@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
 import { openCulqiModal } from "@/components/checkout/culqiCheckout";
+import { OrderConfirmation } from "@/components/checkout/OrderConfirmation";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { useCartStore } from "@/store/cart";
 import { useTableSession } from "@/store/table-session";
@@ -15,7 +15,11 @@ const noopSubscribe = () => () => {};
 
 export function TableCheckoutForm() {
   const router = useRouter();
-  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const mounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
   const table = useTableSession((s) => s.table);
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
@@ -30,18 +34,12 @@ export function TableCheckoutForm() {
 
   if (sentOrder !== null) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-6 py-20 text-center">
-        <span className="material-symbols-outlined text-success text-6xl">check_circle</span>
-        <h1 className="text-on-surface text-2xl font-black tracking-tighter">
-          ¡Pago confirmado! Pedido #{sentOrder} enviado a cocina
-        </h1>
-        <p className="text-on-surface-variant">
-          Lo llevaremos a la Mesa {table.label}. Ya no tienes que pagar en caja.
-        </p>
-        <Link href="/menu" className="bg-primary text-on-primary rounded-xl px-6 py-3 font-bold">
-          Pedir algo más
-        </Link>
-      </div>
+      <OrderConfirmation
+        title={`¡Pago confirmado! Pedido #${sentOrder} enviado a cocina`}
+        message={`Lo llevaremos a la Mesa ${table.label}. Ya no tienes que pagar en caja.`}
+        actionHref="/menu"
+        actionLabel="Pedir algo más"
+      />
     );
   }
 
@@ -99,7 +97,9 @@ export function TableCheckoutForm() {
   if (items.length === 0) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-6 py-20 text-center">
-        <h1 className="text-on-surface text-2xl font-black tracking-tighter">Tu pedido está vacío</h1>
+        <h1 className="text-on-surface text-2xl font-black tracking-tighter">
+          Tu pedido está vacío
+        </h1>
         <button
           type="button"
           onClick={() => router.push("/menu")}
