@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+# Cancela la corrida anterior de la misma rama cuando llega un commit nuevo.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Tipos, tests y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tipos (tsc)
+        run: pnpm exec tsc --noEmit
+
+      - name: Tests
+        run: pnpm test:run
+
+      # Aviso por ahora: hay errores de lint antiguos (reglas nuevas de React) en el admin.
+      # Cuando se limpien, quitar `continue-on-error` para que el lint también bloquee.
+      - name: Lint (aviso)
+        continue-on-error: true
+        run: pnpm lint
+
+      - name: Build
+        run: pnpm build
+        env:
+          # Valores de relleno: el build solo necesita que existan, no se conecta a nada real.
+          NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-key
+          PUSH_NOTIFY_SECRET: ci-placeholder
+          VAPID_SUBJECT: mailto:ci@example.com
+          # Par de claves VAPID descartable, generado solo para CI. No es el de producción.
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: BKSR33EWmVlCou6z4nzalJnG_1oFDFVUK7O7eUPaPwFcXQUyCRZ_mf1cS8bs3LC2VKYL686lgX7rYvGmd8fVs1E
+          VAPID_PRIVATE_KEY: kt-sIUh-tYeBykuTxyCXFzuPcuu77qk38MpsKUXQhMc
