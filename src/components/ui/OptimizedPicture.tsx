@@ -9,6 +9,7 @@ function canOptimize(src: string): boolean {
     return (
       host.endsWith(".supabase.co") ||
       host === "images.unsplash.com" ||
+      host === "delosi-pidelo.s3.amazonaws.com" ||
       host === "lh3.googleusercontent.com"
     );
   } catch {

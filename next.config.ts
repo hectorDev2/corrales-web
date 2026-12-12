@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
+      {
+        protocol: "https",
+        hostname: "delosi-pidelo.s3.amazonaws.com",
+      },
     ],
   },
 };

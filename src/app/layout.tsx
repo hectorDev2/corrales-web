@@ -42,10 +42,10 @@ export default function RootLayout({
     <html lang="es" className={`${inter.variable} ${barlowCondensed.variable}`}>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      {/* Material Symbols Outlined — icon font (React 19 hoist) */}
+      {/* Material Symbols Outlined — icon font (React 19 hoist). Ejes fijos (opsz 24, wght 400, GRAD 0) y solo FILL variable: pasa de ~4 MB a ~0,5 MB. */}
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block"
         precedence="default"
       />
       <body className="min-h-full flex flex-col bg-background">

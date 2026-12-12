@@ -109,7 +109,7 @@
 
 @font-face {
   font-family: "HelveticaNeue";
-  src: local("HelveticaNeue"), local("Helvetica Neue"), url("/fonts/InterVariable.ttf") format("truetype");
+  src: local("HelveticaNeue"), local("Helvetica Neue");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -117,7 +117,7 @@
 
 @font-face {
   font-family: "HelveticaNeue";
-  src: local("HelveticaNeue"), local("Helvetica Neue"), url("/fonts/InterVariable-Italic.ttf") format("truetype");
+  src: local("HelveticaNeue"), local("Helvetica Neue");
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
