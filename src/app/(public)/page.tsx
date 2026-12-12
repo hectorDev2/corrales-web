@@ -35,6 +35,9 @@ export default function Home() {
           __html: JSON.stringify(RESTAURANT_JSON_LD).replace(/</g, "\\u003c"),
         }}
       />
+      <h1 className="sr-only">
+        {SITE_NAME}: pollo a la brasa, parrillas y comida rápida con delivery
+      </h1>
       <Suspense fallback={<HomeLoadingSkeleton />}>
         <HomeContent />
       </Suspense>
