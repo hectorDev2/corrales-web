@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 
+import { OptimizedPicture } from "@/components/ui/OptimizedPicture";
 import type { Product } from "@/types/product";
 
 import { QuickAddButton } from "./QuickAddButton";
@@ -92,12 +93,13 @@ export function KfcProductCarousel({ title, products, href }: KfcProductCarousel
                     href={`/producto/${product.id}`}
                     className="block aspect-square shrink-0 bg-[#fafafa] p-1"
                   >
-                    <img
+                    <OptimizedPicture
                       src={product.image.src}
                       alt={product.image.alt}
+                      width={400}
+                      height={400}
+                      sizes="(max-width: 768px) 45vw, 250px"
                       className="aspect-square h-full w-full object-contain"
-                      loading="lazy"
-                      decoding="async"
                     />
                   </a>
 

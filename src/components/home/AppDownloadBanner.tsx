@@ -1,17 +1,20 @@
+import { OptimizedPicture } from "@/components/ui/OptimizedPicture";
+
 export function AppDownloadBanner() {
   return (
     <div className="relative -mx-4 mt-12 overflow-hidden md:-mx-margin-desktop">
       <div className="aspect-square md:aspect-[4.56]">
-        <picture className="block h-full">
-          <source media="(max-width: 767px)" srcSet="/banner-descargaapp_mobile.png" />
-          <img
-            src="/banner-descargaapp_desktop.webp"
-            alt="Descarga la app Corrales"
-            className="block h-full w-full object-cover"
-            loading="lazy"
-            decoding="async"
-          />
-        </picture>
+        <OptimizedPicture
+          src="/banner-descargaapp_desktop.webp"
+          mobileSrc="/banner-descargaapp_mobile.png"
+          alt="Descarga la app Corrales"
+          width={1600}
+          height={351}
+          mobileWidth={640}
+          mobileHeight={640}
+          pictureClassName="block h-full"
+          className="block h-full w-full object-cover"
+        />
       </div>
     </div>
   );

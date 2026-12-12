@@ -8,15 +8,14 @@ describe("AppDownloadBanner", () => {
     const { container } = render(<AppDownloadBanner />);
 
     expect(container.querySelector("picture")).toHaveClass("block", "h-full");
-    expect(container.querySelector("source")).toHaveAttribute(
-      "srcset",
-      "/banner-descargaapp_mobile.png",
+    // Las imágenes pasan por el optimizador de Next (/_next/image?url=<original>).
+    expect(container.querySelector("source")?.getAttribute("srcset")).toContain(
+      encodeURIComponent("/banner-descargaapp_mobile.png"),
     );
     expect(container.querySelector("source")).toHaveAttribute("media", "(max-width: 767px)");
-    expect(screen.getByRole("img", { name: "Descarga la app Corrales" })).toHaveAttribute(
-      "src",
-      "/banner-descargaapp_desktop.webp",
-    );
+    expect(
+      screen.getByRole("img", { name: "Descarga la app Corrales" }).getAttribute("srcset"),
+    ).toContain(encodeURIComponent("/banner-descargaapp_desktop.webp"));
     expect(container.querySelector("[class*='aspect-square']")).toHaveClass(
       "aspect-square",
       "md:aspect-[4.56]",

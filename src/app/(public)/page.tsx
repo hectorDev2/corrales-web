@@ -11,12 +11,37 @@ import {
 import { getProducts } from "@/lib/api/products";
 import { getHomeSavingsSettings } from "@/lib/api/settings";
 import { getSlides } from "@/lib/api/slider";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+
+// Solo datos verificados. Falta agregar address, telephone y openingHours
+// cuando el negocio confirme los reales (los del footer son de ejemplo).
+const RESTAURANT_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "Restaurant",
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  servesCuisine: ["Pollo a la brasa", "Parrillas", "Comida rápida"],
+  acceptsReservations: true,
+  hasMenu: `${SITE_URL}/menu`,
+};
 
 export default function Home() {
   return (
-    <Suspense fallback={<HomeLoadingSkeleton />}>
-      <HomeContent />
-    </Suspense>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(RESTAURANT_JSON_LD).replace(/</g, "\\u003c"),
+        }}
+      />
+      <h1 className="sr-only">
+        {SITE_NAME}: pollo a la brasa, parrillas y comida rápida con delivery
+      </h1>
+      <Suspense fallback={<HomeLoadingSkeleton />}>
+        <HomeContent />
+      </Suspense>
+    </>
   );
 }
 

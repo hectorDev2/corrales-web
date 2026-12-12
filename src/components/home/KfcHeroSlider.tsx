@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
+import { OptimizedPicture } from "@/components/ui/OptimizedPicture";
 import type { SliderSlide } from "@/lib/api/slider";
 
 interface KfcHeroSliderProps {
@@ -45,21 +46,15 @@ export function KfcHeroSlider({ slides }: KfcHeroSliderProps) {
         {slides.map((slide, index) => (
           <div key={slide.id} className="min-w-full">
             {slide.type === "image" && slide.image_url ? (
-              <picture>
-                {slide.image_url_mobile && (
-                  <source media="(max-width: 767px)" srcSet={slide.image_url_mobile} />
-                )}
-                <img
-                  src={slide.image_url}
-                  alt={slide.title ?? "Promoción"}
-                  className={`w-full object-cover ${
-                    slide.image_url_mobile ? "aspect-[1.3] md:aspect-[4.56]" : "aspect-[4.56]"
-                  }`}
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? "high" : "auto"}
-                  decoding="async"
-                />
-              </picture>
+              <OptimizedPicture
+                src={slide.image_url}
+                mobileSrc={slide.image_url_mobile}
+                alt={slide.title ?? "Promoción"}
+                priority={index === 0}
+                className={`w-full object-cover ${
+                  slide.image_url_mobile ? "aspect-[1.3] md:aspect-[4.56]" : "aspect-[4.56]"
+                }`}
+              />
             ) : (
               <div className="relative aspect-[1.3] overflow-hidden md:aspect-[4.56]">
                 <div
