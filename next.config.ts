@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   // Permite abrir el servidor de desarrollo desde el celular (red local), p. ej. al probar los QR de mesa.
   allowedDevOrigins: ["192.168.2.84", "192.168.*.*"],
   images: {
+    formats: ["image/avif", "image/webp"],
+    // Las imágenes optimizadas casi nunca cambian: 30 días evita re-optimizar.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
       {
         protocol: "https",
