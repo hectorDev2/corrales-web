@@ -12,7 +12,7 @@ import { useCartStore } from "@/store/cart";
 
 import { type CheckoutFormData, checkoutSchema } from "./checkoutSchema";
 import { openCulqiModal } from "./culqiCheckout";
-import { MapboxAutocomplete, reverseGeocode } from "./MapboxAutocomplete";
+import { PlacesAutocomplete, reverseGeocode } from "./PlacesAutocomplete";
 import { OrderConfirmation } from "./OrderConfirmation";
 import { OrderSummary } from "./OrderSummary";
 import { UpsellSection } from "./UpsellSection";
@@ -43,7 +43,7 @@ export function CheckoutForm() {
 
   const { getStored, requestLocation } = useGeolocation();
   const [location, setLocation] = useState<StoredLocation | null>(() => getStored());
-  const [mapboxCoords, setMapboxCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [placeCoords, setPlaceCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locLoading, setLocLoading] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [confirmed, setConfirmed] = useState<{
@@ -64,7 +64,7 @@ export function CheckoutForm() {
     setLocLoading(false);
     if (loc) {
       setLocation(loc);
-      setMapboxCoords({ lat: loc.lat, lng: loc.lng });
+      setPlaceCoords({ lat: loc.lat, lng: loc.lng });
       const address = await reverseGeocode(loc.lat, loc.lng);
       if (address) {
         setValue("address", address, { shouldValidate: true });
@@ -101,7 +101,7 @@ export function CheckoutForm() {
     }
     const amountInCents = Math.round(total() * 100);
 
-    const coords = mapboxCoords ?? location;
+    const coords = placeCoords ?? location;
     const locationUrl = coords
       ? `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lng}`
       : undefined;
@@ -162,7 +162,7 @@ export function CheckoutForm() {
       toast.error("La tienda está cerrada. El horario es desde 11:00 AM hasta 10:00 PM.");
       return;
     }
-    const coords = mapboxCoords ?? location;
+    const coords = placeCoords ?? location;
     const locationUrl = coords
       ? `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lng}`
       : undefined;
@@ -393,10 +393,10 @@ export function CheckoutForm() {
                       <label className="text-on-surface-variant ml-1 text-xs font-bold tracking-widest uppercase">
                         Dirección de entrega
                       </label>
-                      <MapboxAutocomplete
+                      <PlacesAutocomplete
                         value={addressValue}
                         onChange={(val) => setValue("address", val, { shouldValidate: true })}
-                        onCoordinates={(lat, lng) => setMapboxCoords({ lat, lng })}
+                        onCoordinates={(lat, lng) => setPlaceCoords({ lat, lng })}
                       />
                       {needsHouseNumber && (
                         <div className="flex items-center gap-2 pt-1">

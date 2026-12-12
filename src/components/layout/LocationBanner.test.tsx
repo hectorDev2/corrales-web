@@ -17,7 +17,7 @@ vi.mock("@/hooks/useGeolocation", () => ({
   }),
 }));
 
-vi.mock("@/components/checkout/MapboxAutocomplete", () => ({
+vi.mock("@/components/checkout/PlacesAutocomplete", () => ({
   reverseGeocode: mockReverseGeocode,
 }));
 

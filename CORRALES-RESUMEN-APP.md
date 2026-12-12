@@ -53,7 +53,7 @@
 |---|---|
 | **Formulario validado** | Nombre completo (3-80 caracteres), teléfono (9 dígitos). Validación en tiempo real con mensajes de error. |
 | **Tipo de entrega** | Toggle entre "Delivery" y "Recojo en tienda". Si es recojo, no pide dirección. |
-| **Dirección inteligente** | Autocompletado con Mapbox: el cliente escribe su dirección y recibe sugerencias. Se requiere confirmar el número de casa si la dirección no lo incluye. |
+| **Dirección inteligente** | Autocompletado con Google Places: el cliente escribe su dirección y recibe sugerencias. Se requiere confirmar el número de casa si la dirección no lo incluye. |
 | **Geolocalización** | Botón "Usar mi ubicación actual" que obtiene lat/lng del dispositivo y hace reverse geocode para llenar la dirección automáticamente. |
 | **Mapa de ubicación** | Las coordenadas se guardan y se genera un link a OpenStreetMap para que el repartidor pueda ver la ubicación exacta. |
 | **Notas del pedido** | Campo de texto libre (hasta 200 caracteres) para instrucciones especiales: "sin cremas", "puerta roja", etc. |
@@ -270,7 +270,7 @@
 | **Supabase** | Base de datos PostgreSQL, autenticación, tiempo real, almacenamiento de archivos |
 | **Tailwind CSS v4** | Estilos con design system personalizado (tokens de color, tipografía, sombras) |
 | **Zustand** | Estado global del carrito de compras (persistido en localStorage) |
-| **Mapbox GL** | Autocompletado inteligente de direcciones en el checkout |
+| **Google Maps** | Mapa, autocompletado de direcciones y «usar mi ubicación» en el checkout |
 | **Culqi** | Pasarela de pagos con tarjeta |
 | **Nubefact** | API de facturación electrónica para SUNAT |
 | **Web Push API** | Notificaciones push en el navegador para alertar nuevos pedidos |

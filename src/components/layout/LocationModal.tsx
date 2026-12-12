@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { MapboxAutocomplete, reverseGeocode } from "@/components/checkout/MapboxAutocomplete";
+import { PlacesAutocomplete, reverseGeocode } from "@/components/checkout/PlacesAutocomplete";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useLocationStore } from "@/store/location";
 
@@ -52,7 +52,7 @@ export function LocationModal() {
   }
 
   function handleAddressCoordinates(newLat: number, newLng: number) {
-    // Mapbox emite el texto y las coordenadas en callbacks consecutivos. Leemos el
+    // El buscador emite el texto y las coordenadas en callbacks consecutivos. Leemos el
     // store para no recuperar una dirección anterior desde el closure de React.
     setAddress(useLocationStore.getState().address, newLat, newLng);
   }
@@ -110,14 +110,12 @@ export function LocationModal() {
 
           {/* Address search */}
           <div>
-            <div className="mapbox-autocomplete">
-              <MapboxAutocomplete
-                value={address}
-                onChange={(val) => setAddress(val)}
-                onCoordinates={handleAddressCoordinates}
-                placeholder="Busca una dirección"
-              />
-            </div>
+            <PlacesAutocomplete
+              value={address}
+              onChange={(val) => setAddress(val)}
+              onCoordinates={handleAddressCoordinates}
+              placeholder="Busca una dirección"
+            />
           </div>
 
           {/* Map */}

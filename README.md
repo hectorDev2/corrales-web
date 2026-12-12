@@ -13,7 +13,7 @@ Aplicación web para gestión de pedidos, menú digital, reservas y panel admini
 | UI | React 19 + Tailwind CSS v4 + shadcn/ui + Lucide + Material Symbols |
 | Estado global | Zustand + `persist` (carrito persistente en localStorage) |
 | Carousel / Slider | Swiper + Embla Carousel + Autoplay |
-| Mapas | Mapbox GL + Mapbox Geocoder |
+| Mapas | Google Maps JavaScript API + Places (autocompletar) + Geocoding |
 | Formularios | react-hook-form + Zod v4 |
 | Pagos | Culqi (checkout.js + charge API) |
 | Facturación electrónica | Nubefact (API SUNAT) |
@@ -53,7 +53,7 @@ src/
 │   ├── home/                  # Hero slider, carruseles y contenido de la home
 │   ├── products/              # ProductCard, ProductCardMini, ProductDetailPage, OptionGroupAccordion
 │   ├── cart/                  # CartDrawer, CartItemRow
-│   ├── checkout/              # CheckoutForm, OrderSummary, UpsellSection, MapboxAutocomplete
+│   ├── checkout/              # CheckoutForm, OrderSummary, UpsellSection, PlacesAutocomplete
 │   ├── menu/                  # MenuPage
 │   ├── nosotros/              # NosotrosPage
 │   ├── reservas/              # ReservaForm
@@ -112,8 +112,11 @@ SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
 NEXT_PUBLIC_CULQI_PUBLIC_KEY=<culqi-public-key>
 CULQI_PRIVATE_KEY=<culqi-private-key>
 
-# Mapbox (geocoder en checkout)
-NEXT_PUBLIC_MAPBOX_TOKEN=<mapbox-public-token>
+# Google Maps (mapa, autocompletar y geocodificación). Activar en Google Cloud:
+# Maps JavaScript API, Places API (New) y Geocoding API; restringir la clave por dominio.
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=<google-maps-key>
+# Opcional: Map ID propio (Google Cloud > Map Management). Si falta usa DEMO_MAP_ID.
+NEXT_PUBLIC_GOOGLE_MAP_ID=
 
 # Nubefact (facturación electrónica)
 NUBEFACT_API_URL=https://<nubefact-instance>/api/v1
@@ -215,7 +218,7 @@ pnpm test:run
 ### Checkout (`/checkout`)
 - Formulario con validación (react-hook-form + Zod)
 - Tipos de entrega: delivery o recojo en local
-- Autocompletado de direcciones con Mapbox Geocoder
+- Autocompletado de direcciones con Google Places
 - Captura opcional de ubicación GPS con preview en Google Maps (sin API key)
 - Sección de upselling (productos sugeridos antes de pagar)
 - Pago via Culqi con mensajes de error accionables para llave inválida/ausente

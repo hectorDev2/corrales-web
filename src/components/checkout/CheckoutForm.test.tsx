@@ -34,8 +34,8 @@ vi.mock("@/store/cart", () => ({
   }),
 }));
 
-vi.mock("./MapboxAutocomplete", () => ({
-  MapboxAutocomplete: () => <input aria-label="Dirección de entrega" />,
+vi.mock("./PlacesAutocomplete", () => ({
+  PlacesAutocomplete: () => <input aria-label="Dirección de entrega" />,
   reverseGeocode: vi.fn(),
 }));
 

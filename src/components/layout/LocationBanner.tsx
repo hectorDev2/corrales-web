@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { reverseGeocode } from "@/components/checkout/MapboxAutocomplete";
+import { reverseGeocode } from "@/components/checkout/PlacesAutocomplete";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useLocationStore } from "@/store/location";
 
@@ -28,7 +28,7 @@ export function LocationBanner() {
     setVisible(false);
     if (loc) {
       const address = await reverseGeocode(loc.lat, loc.lng);
-      // Conservamos las coordenadas aunque Mapbox no pueda describirlas. Así el selector
+      // Conservamos las coordenadas aunque Google no pueda describirlas. Así el selector
       // sigue centrado en el punto elegido y el Header mantiene su fallback legible.
       setAddress(address ?? "", loc.lat, loc.lng);
       toast.success("¡Ubicación guardada! Se usará en tu próximo pedido.");
