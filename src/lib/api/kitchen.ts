@@ -76,9 +76,12 @@ export async function getShowcase(): Promise<(string | null)[]> {
 }
 
 export async function setShowcaseSlot(slot: number, orderId: string | null): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("kitchen_showcase")
     .update({ order_id: orderId, updated_at: new Date().toISOString() })
-    .eq("slot", slot);
+    .eq("slot", slot)
+    .select("slot");
   if (error) throw error;
+  // RLS o una fila inexistente no dan error: sin esta comprobación el cambio se "pierde" en silencio.
+  if (!data?.length) throw new Error(`El espacio ${slot} de la vitrina no se pudo guardar.`);
 }
