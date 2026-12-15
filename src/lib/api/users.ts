@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 
-export type StaffRole = "delivery" | "cocina";
+export type StaffRole = "delivery" | "cocina" | "cajero";
 
 export interface DeliveryUser {
   id: string;
@@ -15,7 +15,7 @@ export async function getDeliveryUsers(): Promise<DeliveryUser[]> {
   const { data, error } = await supabase
     .from("profiles")
     .select("id, role, full_name, phone, is_active, created_at")
-    .in("role", ["delivery", "cocina"])
+    .in("role", ["delivery", "cocina", "cajero"])
     .order("full_name");
 
   if (error) throw error;

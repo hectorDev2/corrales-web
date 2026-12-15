@@ -30,9 +30,8 @@ export function LoginForm() {
       .eq("id", (await supabase.auth.getUser()).data.user!.id)
       .single();
 
-    router.push(
-      profile?.role === "delivery" ? "/delivery" : profile?.role === "cocina" ? "/cocina" : "/admin",
-    );
+    const HOME = { delivery: "/delivery", cocina: "/cocina", cajero: "/caja" } as const;
+    router.push(HOME[profile?.role as keyof typeof HOME] ?? "/admin");
     router.refresh();
   }
 

@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
   if (authorization.response) return authorization.response;
 
   const { full_name, email, password, phone, role: requestedRole } = await req.json();
-  const role: "delivery" | "cocina" = requestedRole === "cocina" ? "cocina" : "delivery";
+  const role = requestedRole === "cocina" || requestedRole === "cajero" ? requestedRole : "delivery";
 
   if (!full_name?.trim() || !email?.trim() || !password?.trim()) {
     return NextResponse.json({ error: "Nombre, email y contraseña son obligatorios." }, { status: 400 });
