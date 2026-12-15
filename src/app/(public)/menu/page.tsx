@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { MenuPage } from "@/components/menu";
 import {
   getCategories,
@@ -7,10 +9,20 @@ import {
   searchProducts,
 } from "@/lib/api/products";
 
-export const metadata = {
-  title: "Carta — Pollería & Fastfood Corrales",
-  description: "Pollo a la brasa, parrillas, fast food y más. Pide online.",
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; categoria?: string; tag?: string }>;
+}): Promise<Metadata> {
+  const { q, categoria, tag } = await searchParams;
+  return {
+    title: "Carta — Pollería & Fastfood Corrales",
+    description: "Pollo a la brasa, parrillas, fast food y más. Pide online.",
+    // Las variantes con filtros son la misma carta: una sola URL canónica, y las búsquedas no se indexan.
+    alternates: { canonical: "/menu" },
+    ...(q || categoria || tag ? { robots: { index: false, follow: true } } : {}),
+  };
+}
 
 export default async function Page({
   searchParams,

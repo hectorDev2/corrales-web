@@ -52,6 +52,7 @@ const PAYMENT_LABEL: Record<string, string> = {
   yape: "Yape",
   cash: "Efectivo",
   culqi: "Tarjeta",
+  pos: "Tarjeta (POS)",
 };
 
 export function AdminOrderHistoryPage() {

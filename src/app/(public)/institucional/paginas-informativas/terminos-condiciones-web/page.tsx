@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { InstitutionalPage } from "@/components/institutional";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true }, // sin valor de búsqueda: no ocupa el reporte de indexación
   title: "Términos y condiciones de la web — Corrales",
   description: "Conoce los términos y condiciones de uso del sitio web de Corrales.",
 };

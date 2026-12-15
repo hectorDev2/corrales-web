@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { InstitutionalPage } from "@/components/institutional";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true }, // sin valor de búsqueda: no ocupa el reporte de indexación
   title: "Políticas de privacidad — Corrales",
   description: "Conoce cómo Corrales trata la información que compartes en sus canales digitales.",
 };

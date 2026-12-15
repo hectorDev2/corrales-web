@@ -5,6 +5,7 @@ import { InstitutionalPage } from "@/components/institutional";
 import { ComplaintForm } from "./ComplaintForm";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true }, // sin valor de búsqueda: no ocupa el reporte de indexación
   title: "Libro de Reclamaciones — Corrales",
   description: "Registra una queja o reclamo en el Libro de Reclamaciones Virtual de Corrales.",
 };

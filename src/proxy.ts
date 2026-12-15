@@ -31,7 +31,8 @@ export async function proxy(request: NextRequest) {
   const isAdminRoute    = pathname.startsWith("/admin");
   const isDeliveryRoute = pathname.startsWith("/delivery");
   const isKitchenRoute  = pathname.startsWith("/cocina");
-  const isProtected     = isAdminRoute || isDeliveryRoute || isKitchenRoute;
+  const isCashierRoute  = pathname.startsWith("/caja");
+  const isProtected     = isAdminRoute || isDeliveryRoute || isKitchenRoute || isCashierRoute;
   const isLogin         = pathname === "/login";
 
   // Sin sesión → redirigir a login
@@ -48,7 +49,8 @@ export async function proxy(request: NextRequest) {
       .single();
 
     const role = profile?.role ?? "delivery";
-    const home = role === "admin" ? "/admin" : role === "cocina" ? "/cocina" : "/delivery";
+    const home =
+      role === "admin" ? "/admin" : role === "cocina" ? "/cocina" : role === "cajero" ? "/caja" : "/delivery";
 
     // En login → redirigir a su panel
     if (isLogin) {
@@ -59,7 +61,8 @@ export async function proxy(request: NextRequest) {
     if (
       (isAdminRoute && role !== "admin") ||
       (isDeliveryRoute && role !== "delivery") ||
-      (isKitchenRoute && role !== "cocina")
+      (isKitchenRoute && role !== "cocina") ||
+      (isCashierRoute && role !== "cajero")
     ) {
       return NextResponse.redirect(new URL(home, request.url));
     }
@@ -69,5 +72,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/delivery/:path*", "/cocina/:path*", "/login"],
+  matcher: ["/admin/:path*", "/delivery/:path*", "/cocina/:path*", "/caja/:path*", "/login"],
 };

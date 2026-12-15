@@ -94,7 +94,7 @@ describe("ProductDetailPage", () => {
         screen.getByTestId("product-option-group-acompanamiento").querySelector("button"),
       ).toHaveFocus();
     } finally {
-      delete (HTMLElement.prototype as HTMLElement & { scrollIntoView?: unknown }).scrollIntoView;
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
     }
   });
 
@@ -233,7 +233,7 @@ describe("ProductDetailPage", () => {
         screen.getByTestId("product-option-group-acompanamiento").querySelector("button"),
       ).toHaveFocus();
     } finally {
-      delete (HTMLElement.prototype as HTMLElement & { scrollIntoView?: unknown }).scrollIntoView;
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
     }
   });
 

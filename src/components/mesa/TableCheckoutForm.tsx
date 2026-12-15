@@ -29,6 +29,9 @@ export function TableCheckoutForm() {
   const [notes, setNotes] = useState("");
   const [sending, setSending] = useState(false);
   const [sentOrder, setSentOrder] = useState<number | null>(null);
+  const [method, setMethod] = useState<"culqi" | "cash" | "pos">("culqi");
+  const [cashTendered, setCashTendered] = useState("");
+  const [paidAtCounter, setPaidAtCounter] = useState(false);
 
   if (!mounted) return null;
   if (!table) return null;
@@ -36,14 +39,69 @@ export function TableCheckoutForm() {
   if (sentOrder !== null) {
     return (
       <OrderConfirmation
-        title={`¡Pago confirmado! Pedido #${sentOrder} enviado a cocina`}
-        message={`Lo llevaremos a la Mesa ${table.label}. Ya no tienes que pagar en caja.`}
+        title={
+          paidAtCounter
+            ? `¡Pedido #${sentOrder} enviado a cocina!`
+            : `¡Pago confirmado! Pedido #${sentOrder} enviado a cocina`
+        }
+        message={
+          paidAtCounter
+            ? `Lo llevaremos a la Mesa ${table.label}. El cajero se acercará a cobrarte.`
+            : `Lo llevaremos a la Mesa ${table.label}. Ya no tienes que pagar en caja.`
+        }
         primaryHref="/mesa/mis-pedidos"
         primaryLabel="Ver estado de mi pedido"
-        actionHref="/menu"
+        actionHref="/mesa/carta"
         actionLabel="Pedir algo más"
       />
     );
+  }
+
+  const orderItems = () =>
+    items.map((item) => ({
+      product_id: item.product.id,
+      variant_id: item.variant.id,
+      quantity: item.quantity,
+      selected_options: Object.values(item.selectedOptions).flatMap((options) =>
+        options.map((option) => ({ option_id: option.optionId, quantity: option.quantity })),
+      ),
+    }));
+
+  async function handleCounterPay() {
+    if (!table || items.length === 0) return;
+    const tendered = Number(cashTendered);
+    if (method === "cash" && !(tendered >= total())) {
+      toast.error(`Indica con cuánto pagas (mínimo S/ ${total().toFixed(2)}).`);
+      return;
+    }
+    setSending(true);
+    try {
+      const res = await fetch("/api/mesa/pedido-caja", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tableToken: table.token,
+          customerName: name.trim(),
+          customerNotes: notes.trim(),
+          items: orderItems(),
+          paymentMethod: method,
+          cashTendered: method === "cash" ? tendered : undefined,
+        }),
+      });
+      if (!res.ok) {
+        const err = (await res.json()) as { error?: string };
+        throw new Error(err.error ?? "No se pudo enviar el pedido.");
+      }
+      const { orderNumber } = (await res.json()) as { orderNumber: number };
+      addOrder(orderNumber);
+      clearCart();
+      setPaidAtCounter(true);
+      setSentOrder(orderNumber);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo enviar el pedido.");
+    } finally {
+      setSending(false);
+    }
   }
 
   function handlePay() {
@@ -65,17 +123,7 @@ export function TableCheckoutForm() {
               tableToken,
               customerName: name.trim(),
               customerNotes: notes.trim(),
-              items: items.map((item) => ({
-                product_id: item.product.id,
-                variant_id: item.variant.id,
-                quantity: item.quantity,
-                selected_options: Object.values(item.selectedOptions).flatMap((options) =>
-                  options.map((option) => ({
-                    option_id: option.optionId,
-                    quantity: option.quantity,
-                  })),
-                ),
-              })),
+              items: orderItems(),
             }),
           });
 
@@ -106,7 +154,7 @@ export function TableCheckoutForm() {
         </h1>
         <button
           type="button"
-          onClick={() => router.push("/menu")}
+          onClick={() => router.push("/mesa/carta")}
           className="bg-primary text-on-primary rounded-xl px-6 py-3 font-bold"
         >
           Ver la carta
@@ -123,8 +171,7 @@ export function TableCheckoutForm() {
           Pedido para la Mesa {table.label}
         </h1>
         <p className="text-on-surface-variant leading-relaxed">
-          Paga con tarjeta aquí mismo: al confirmarse el pago, tu pedido llega a cocina y te lo
-          llevamos a la mesa.
+          Elige cómo pagar: tu pedido llega a cocina y te lo llevamos a la mesa.
         </p>
       </header>
 
@@ -167,16 +214,63 @@ export function TableCheckoutForm() {
 
         <aside className="space-y-6 md:sticky md:top-24">
           <OrderSummary />
+          <div role="radiogroup" aria-label="Forma de pago" className="grid grid-cols-3 gap-2">
+            {(
+              [
+                ["culqi", "Tarjeta online"],
+                ["cash", "Efectivo en caja"],
+                ["pos", "Tarjeta con POS"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={method === id}
+                onClick={() => setMethod(id)}
+                className={`min-h-14 rounded-xl px-2 text-sm font-bold ${
+                  method === id ? "bg-primary text-on-primary" : "bg-surface-container-high text-on-surface-variant"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {method === "cash" && (
+            <div className="space-y-1.5">
+              <label htmlFor="cash-tendered" className="text-on-surface-variant ml-1 text-xs font-bold tracking-widest uppercase">
+                ¿Con cuánto pagas? (S/)
+              </label>
+              <input
+                id="cash-tendered"
+                type="number"
+                inputMode="decimal"
+                min={total()}
+                step="0.10"
+                value={cashTendered}
+                onChange={(e) => setCashTendered(e.target.value)}
+                placeholder={`Mínimo ${total().toFixed(2)}`}
+                className="bg-surface-container-high text-on-surface w-full rounded-xl border-none px-4 py-4 focus:outline-none"
+              />
+            </div>
+          )}
+          {method === "pos" && (
+            <p className="text-on-surface-variant text-sm">El cajero llevará el POS a tu mesa.</p>
+          )}
           <button
             type="button"
             disabled={sending}
-            onClick={handlePay}
+            onClick={method === "culqi" ? handlePay : () => void handleCounterPay()}
             className="bg-primary text-on-primary shadow-primary/30 flex w-full items-center justify-center gap-3 rounded-2xl py-5 text-lg font-black tracking-tight shadow-lg transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {sending ? "Procesando pago…" : `Pagar S/ ${total().toFixed(2)} y enviar a cocina`}
+            {sending
+              ? "Procesando…"
+              : method === "culqi"
+                ? `Pagar S/ ${total().toFixed(2)} y enviar a cocina`
+                : `Enviar a cocina · pago en caja`}
           </button>
           <p className="text-on-surface-variant text-center text-xs">
-            Pago 100% seguro con tarjeta · Powered by Culqi
+            {method === "culqi" ? "Pago 100% seguro con tarjeta · Powered by Culqi" : "Pagas al cajero en tu mesa"}
           </p>
         </aside>
       </div>

@@ -14,7 +14,6 @@ const STATIC_ROUTES: Array<{ path: string; priority: number; changeFrequency: "d
   { path: "/nosotros", priority: 0.6, changeFrequency: "monthly" },
   { path: "/ventas-corporativas", priority: 0.5, changeFrequency: "monthly" },
   { path: "/trabaja-con-nosotros", priority: 0.4, changeFrequency: "monthly" },
-  { path: "/libro-de-reclamaciones", priority: 0.3, changeFrequency: "monthly" },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

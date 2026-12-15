@@ -17,7 +17,7 @@ import { PAGE_CONTAINER, PageHeader } from "./PageHeader";
 
 const EMPTY_FORM = { full_name: "", email: "", password: "", phone: "", role: "delivery" as StaffRole };
 
-const ROLE_LABEL: Record<StaffRole, string> = { delivery: "Repartidor", cocina: "Cocina" };
+const ROLE_LABEL: Record<StaffRole, string> = { delivery: "Repartidor", cocina: "Cocina", cajero: "Cajero" };
 
 export function AdminUsersPage() {
   const [confirm, confirmDialog] = useConfirm();
@@ -109,8 +109,8 @@ export function AdminUsersPage() {
             Datos del nuevo usuario
           </p>
 
-          <div role="radiogroup" aria-label="Perfil" className="grid grid-cols-2 gap-2">
-            {(["delivery", "cocina"] as const).map((r) => (
+          <div role="radiogroup" aria-label="Perfil" className="grid grid-cols-3 gap-2">
+            {(["delivery", "cocina", "cajero"] as const).map((r) => (
               <button
                 key={r}
                 type="button"
@@ -121,7 +121,7 @@ export function AdminUsersPage() {
                   form.role === r ? "bg-primary text-on-primary" : "bg-surface-container-high text-on-surface-variant"
                 }`}
               >
-                <span className="material-symbols-outlined text-xl">{r === "delivery" ? "two_wheeler" : "soup_kitchen"}</span>
+                <span className="material-symbols-outlined text-xl">{r === "delivery" ? "two_wheeler" : r === "cocina" ? "soup_kitchen" : "point_of_sale"}</span>
                 {ROLE_LABEL[r]}
               </button>
             ))}

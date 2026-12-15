@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { MenuPage } from "@/components/menu";
@@ -5,10 +6,14 @@ import { getActiveCategoryOptions, getProductsByCategory } from "@/lib/api/produ
 import { getHomeSavingsSettings } from "@/lib/api/settings";
 import { getCategoryForCartaSlug, slugifyCategoryName } from "@/lib/menu/category-routes";
 
-export const metadata = {
-  title: "Carta — Pollería & Fastfood Corrales",
-  description: "Pollo a la brasa, parrillas, fast food y más. Pide online.",
-};
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return {
+    title: `${slug.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase())} — Carta Corrales`,
+    description: `Mira y pide ${slug.replaceAll("-", " ")} online en Pollería & Fastfood Corrales: delivery o recojo.`,
+    alternates: { canonical: `/carta/${slug}` },
+  };
+}
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

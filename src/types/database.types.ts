@@ -139,6 +139,7 @@ export type Database = {
       orders: {
         Row: {
           assigned_to: string | null
+          cash_tendered: number | null
           created_at: string
           customer_address: string | null
           customer_location_url: string | null
@@ -148,6 +149,7 @@ export type Database = {
           delivery_type: Database["public"]["Enums"]["delivery_type"]
           id: string
           order_number: number
+          paid_at: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
           status: Database["public"]["Enums"]["order_status"]
           table_id: string | null
@@ -156,6 +158,7 @@ export type Database = {
         }
         Insert: {
           assigned_to?: string | null
+          cash_tendered?: number | null
           created_at?: string
           customer_address?: string | null
           customer_location_url?: string | null
@@ -165,6 +168,7 @@ export type Database = {
           delivery_type: Database["public"]["Enums"]["delivery_type"]
           id?: string
           order_number?: never
+          paid_at?: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
           status?: Database["public"]["Enums"]["order_status"]
           table_id?: string | null
@@ -173,6 +177,7 @@ export type Database = {
         }
         Update: {
           assigned_to?: string | null
+          cash_tendered?: number | null
           created_at?: string
           customer_address?: string | null
           customer_location_url?: string | null
@@ -182,6 +187,7 @@ export type Database = {
           delivery_type?: Database["public"]["Enums"]["delivery_type"]
           id?: string
           order_number?: never
+          paid_at?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
           status?: Database["public"]["Enums"]["order_status"]
           table_id?: string | null
@@ -781,6 +787,10 @@ export type Database = {
         }
         Returns: number
       }
+      confirm_table_payment: {
+        Args: { p_order_id: string }
+        Returns: boolean
+      }
       calculate_order_total: {
         Args: {
           p_delivery_type: string
@@ -802,9 +812,9 @@ export type Database = {
         | "en_camino"
         | "entregado"
         | "cancelado"
-      payment_method: "yape" | "cash" | "culqi"
+      payment_method: "yape" | "cash" | "culqi" | "pos"
       reservation_status: "pendiente" | "confirmada" | "cancelada"
-      user_role: "admin" | "delivery" | "cocina"
+      user_role: "admin" | "delivery" | "cocina" | "cajero"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -944,9 +954,9 @@ export const Constants = {
         "entregado",
         "cancelado",
       ],
-      payment_method: ["yape", "cash", "culqi"],
+      payment_method: ["yape", "cash", "culqi", "pos"],
       reservation_status: ["pendiente", "confirmada", "cancelada"],
-      user_role: ["admin", "delivery", "cocina"],
+      user_role: ["admin", "delivery", "cocina", "cajero"],
     },
   },
 } as const

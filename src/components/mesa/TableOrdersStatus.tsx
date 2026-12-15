@@ -137,7 +137,7 @@ export function TableOrdersStatus() {
       )}
 
       <Link
-        href="/menu"
+        href="/mesa/carta"
         className="bg-primary text-on-primary mt-8 flex w-full items-center justify-center rounded-2xl py-4 font-black"
       >
         Pedir algo más
@@ -216,7 +216,7 @@ function Empty({ title, text }: { title: string; text: string }) {
       </span>
       <h1 className="text-on-surface text-2xl font-black tracking-tighter">{title}</h1>
       <p className="text-on-surface-variant">{text}</p>
-      <Link href="/menu" className="bg-primary text-on-primary mt-2 rounded-xl px-6 py-3 font-bold">
+      <Link href="/mesa/carta" className="bg-primary text-on-primary mt-2 rounded-xl px-6 py-3 font-bold">
         Ver la carta
       </Link>
     </div>
