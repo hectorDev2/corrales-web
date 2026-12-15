@@ -62,3 +62,38 @@ export async function advanceKitchenOrder(id: string, status: "preparando" | "li
   const { error } = await supabase.from("orders").update({ status }).eq("id", id);
   if (error) throw error;
 }
+
+/** Texto que identifica un plato en el contador y en la vitrina: «Producto · variante». */
+export function itemLabel(i: { product_name: string; variant_label: string | null }) {
+  return i.variant_label ? `${i.product_name} · ${i.variant_label}` : i.product_name;
+}
+
+export async function getShowcase(): Promise<(string | null)[]> {
+  const { data, error } = await supabase.from("kitchen_showcase").select("slot, label").order("slot");
+  if (error) throw error;
+  return data.map((r) => r.label);
+}
+
+export async function setShowcaseSlot(slot: number, label: string | null): Promise<void> {
+  const { error } = await supabase
+    .from("kitchen_showcase")
+    .update({ label, updated_at: new Date().toISOString() })
+    .eq("slot", slot);
+  if (error) throw error;
+}
+
+/** Platos del horno que se pueden poner en la vitrina. */
+export async function getShowcaseOptions(): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("products")
+    .select("name, product_variants ( label, sort_order )")
+    .eq("station", "horno")
+    .order("name");
+  if (error) throw error;
+  return data.flatMap((p) => {
+    const variants = (p.product_variants as { label: string | null; sort_order: number }[]) ?? [];
+    return variants.length
+      ? variants.sort((a, b) => a.sort_order - b.sort_order).map((v) => itemLabel({ product_name: p.name, variant_label: v.label }))
+      : [p.name];
+  });
+}
