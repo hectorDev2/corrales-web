@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { InstitutionalPage } from "@/components/institutional";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true }, // sin valor de búsqueda: no ocupa el reporte de indexación
   title: "Política de cookies — Corrales",
   description: "Conoce cómo usamos cookies en el sitio web de Corrales.",
 };
