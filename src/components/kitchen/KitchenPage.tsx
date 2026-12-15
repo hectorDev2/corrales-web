@@ -135,9 +135,13 @@ export function KitchenPage() {
     if (next) beep(); // también confirma que se escucha
   }
 
-  async function advance(order: KitchenOrder, next: "preparando" | "listo") {
+  async function advance(order: KitchenOrder, next: "preparando" | "listo" | "entregado") {
     // Se actualiza al instante; el tiempo real confirma después.
-    setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: next } : o)));
+    setOrders((prev) =>
+      next === "entregado"
+        ? prev.filter((o) => o.id !== order.id)
+        : prev.map((o) => (o.id === order.id ? { ...o, status: next } : o)),
+    );
     if (next === "listo") toast.success(`Pedido #${order.order_number} listo.`);
     try {
       await advanceKitchenOrder(order.id, next);
@@ -183,7 +187,7 @@ export function KitchenPage() {
   const columns = (["pendiente", "preparando", "listo"] as const).map((status) => ({
     status,
     orders: byStatus[status],
-    onAdvance: (status === "pendiente" ? "preparando" : status === "preparando" ? "listo" : null) as "preparando" | "listo" | null,
+    onAdvance: (status === "pendiente" ? "preparando" : status === "preparando" ? "listo" : "entregado") as "preparando" | "listo" | "entregado",
   }));
 
   return (
@@ -274,7 +278,8 @@ export function KitchenPage() {
                         key={o.id}
                         order={o}
                         now={now}
-                        onAdvance={onAdvance ? () => void advance(o, onAdvance) : null}
+                        // Delivery lo entrega el repartidor: cocina no lo retira.
+                        onAdvance={o.status === "listo" && o.delivery_type === "delivery" ? null : () => void advance(o, onAdvance)}
                       />
                     ))}
                   </div>
@@ -313,7 +318,7 @@ const STATUS = {
   listo: {
     title: "Listos",
     icon: "check_circle",
-    hint: "Esperan a que los recojan o los sirvan.",
+    hint: "Toca «Servido / retirado» cuando salga. Delivery lo cierra el repartidor.",
     solid: "bg-[#2e8b57] text-white",
     soft: "bg-[#dff1e6] text-[#1d5a38]",
     border: "border-[#2e8b57]",
@@ -409,11 +414,13 @@ function OrderCard({ order, now, onAdvance }: { order: KitchenOrder; now: number
             type="button"
             onClick={onAdvance}
             className={`flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl text-lg font-black transition active:scale-[0.98] ${
-              order.status === "pendiente" ? STATUS.preparando.solid : STATUS.listo.solid
+              order.status === "pendiente" ? STATUS.preparando.solid : order.status === "preparando" ? STATUS.listo.solid : "bg-surface-container-high text-on-surface"
             }`}
           >
-            <span className="material-symbols-outlined text-2xl">{order.status === "pendiente" ? "play_arrow" : "check_circle"}</span>
-            {order.status === "pendiente" ? "Empezar a preparar" : "Marcar como listo"}
+            <span className="material-symbols-outlined text-2xl">
+              {order.status === "pendiente" ? "play_arrow" : order.status === "preparando" ? "check_circle" : "done_all"}
+            </span>
+            {order.status === "pendiente" ? "Empezar a preparar" : order.status === "preparando" ? "Marcar como listo" : "Servido / retirado"}
           </button>
         )}
       </div>

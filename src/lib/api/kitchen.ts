@@ -58,7 +58,7 @@ export async function getKitchenOrders(): Promise<KitchenOrder[]> {
   }));
 }
 
-export async function advanceKitchenOrder(id: string, status: "preparando" | "listo"): Promise<void> {
+export async function advanceKitchenOrder(id: string, status: "preparando" | "listo" | "entregado"): Promise<void> {
   const { error } = await supabase.from("orders").update({ status }).eq("id", id);
   if (error) throw error;
 }
