@@ -26,7 +26,7 @@ export function TableEntry({ token }: { token: string }) {
         const current = useTableSession.getState().table;
         if (current && current.token !== token) useCartStore.getState().clearCart();
         setTable({ token, label: table.label, zone: table.zone });
-        router.replace("/menu");
+        router.replace("/mesa/carta");
       })
       .catch(() => !cancelled && setStatus("invalid"));
     return () => {
@@ -44,7 +44,7 @@ export function TableEntry({ token }: { token: string }) {
         <p className="text-on-surface-variant">
           La mesa no existe o su código fue reemplazado. Pide ayuda al personal.
         </p>
-        <Link href="/menu" className="bg-primary text-on-primary rounded-xl px-6 py-3 font-bold">
+        <Link href="/mesa/carta" className="bg-primary text-on-primary rounded-xl px-6 py-3 font-bold">
           Ver la carta
         </Link>
       </div>
