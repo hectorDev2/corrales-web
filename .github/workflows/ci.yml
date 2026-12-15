@@ -37,6 +37,10 @@ jobs:
 
       - name: Tests
         run: pnpm test:run
+        env:
+          # En local salen de .env.local; los tests importan el cliente de Supabase pero no se conectan.
+          NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
 
       # Aviso por ahora: hay errores de lint antiguos (reglas nuevas de React) en el admin.
       # Cuando se limpien, quitar `continue-on-error` para que el lint también bloquee.
