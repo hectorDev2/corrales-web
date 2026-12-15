@@ -141,12 +141,6 @@ export function KitchenPage() {
     );
     if (next === "listo") {
       toast.success(`Pedido #${order.order_number} listo.`);
-      // Mesa y recojo esperan al mozo en la vitrina; delivery lo recoge el repartidor.
-      if (order.delivery_type !== "delivery") {
-        const free = slots.findIndex((o) => o === null);
-        if (free >= 0) void putInShowcase(free, order.id);
-        else toast.warning("Vitrina llena: el pedido queda en Listos.");
-      }
     }
     try {
       await advanceKitchenOrder(order.id, next);
@@ -172,6 +166,22 @@ export function KitchenPage() {
     preparando: visible.filter((o) => o.status === "preparando"),
     listo: visible.filter((o) => o.status === "listo"),
   };
+
+  // Todo pedido listo de mesa o recojo que no esté en la vitrina ocupa un espacio libre (delivery lo recoge el repartidor).
+  // `tried` evita reintentar sin fin si el guardado falla.
+  const tried = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (loading) return;
+    const free = slots.flatMap((o, i) => (o === null ? [i] : []));
+    orders
+      .filter((o) => o.status === "listo" && o.delivery_type !== "delivery" && !slots.some((s) => s?.id === o.id) && !tried.current.has(o.id))
+      .slice(0, free.length)
+      .forEach((o, k) => {
+        tried.current.add(o.id);
+        void putInShowcase(free[k], o.id);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders, showcase, loading]);
 
   // Por preparar: todo lo que cocina aún debe a los clientes (nuevos + en preparación).
   const demand = useMemo(() => {
