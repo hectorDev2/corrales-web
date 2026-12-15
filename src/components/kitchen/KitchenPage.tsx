@@ -9,7 +9,6 @@ import {
   advanceKitchenOrder,
   getKitchenOrders,
   getShowcase,
-  getShowcaseOptions,
   itemLabel,
   setShowcaseSlot,
 } from "@/lib/api/kitchen";
@@ -57,7 +56,6 @@ export function KitchenPage() {
   const [sound, setSound] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [showcase, setShowcase] = useState<(string | null)[]>([null, null, null, null, null]);
-  const [options, setOptions] = useState<string[]>([]);
   const knownIds = useRef<Set<string> | null>(null);
   const soundRef = useRef(false);
 
@@ -97,7 +95,6 @@ export function KitchenPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     loadShowcase();
-    void getShowcaseOptions().then(setOptions).catch(() => {});
     const channel = supabase
       .channel("kitchen-orders")
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => void load())
@@ -142,7 +139,15 @@ export function KitchenPage() {
         ? prev.filter((o) => o.id !== order.id)
         : prev.map((o) => (o.id === order.id ? { ...o, status: next } : o)),
     );
-    if (next === "listo") toast.success(`Pedido #${order.order_number} listo.`);
+    if (next === "listo") {
+      toast.success(`Pedido #${order.order_number} listo.`);
+      // Mesa y recojo esperan al mozo en la vitrina; delivery lo recoge el repartidor.
+      if (order.delivery_type !== "delivery") {
+        const free = slots.findIndex((o) => o === null);
+        if (free >= 0) void putInShowcase(free, order.id);
+        else toast.warning("Vitrina llena: el pedido queda en Listos.");
+      }
+    }
     try {
       await advanceKitchenOrder(order.id, next);
     } catch {
@@ -150,6 +155,9 @@ export function KitchenPage() {
       void load();
     }
   }
+
+  // Espacio → pedido que lo ocupa. Si el pedido ya no está en «listo» (lo cerró otro), el espacio cuenta como libre.
+  const slots = showcase.map((id) => orders.find((o) => o.id === id && o.status === "listo") ?? null);
 
   // Cada puesto ve solo los productos de su estación.
   const visible = useMemo(
@@ -174,10 +182,10 @@ export function KitchenPage() {
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [visible]);
 
-  async function putInShowcase(slot: number, label: string | null) {
-    setShowcase((prev) => prev.map((v, i) => (i === slot ? label : v)));
+  async function putInShowcase(slot: number, orderId: string | null) {
+    setShowcase((prev) => prev.map((v, i) => (i === slot ? orderId : v)));
     try {
-      await setShowcaseSlot(slot + 1, label);
+      await setShowcaseSlot(slot + 1, orderId);
     } catch {
       toast.error("No se pudo actualizar la vitrina.");
       void getShowcase().then(setShowcase).catch(() => {});
@@ -223,8 +231,14 @@ export function KitchenPage() {
         </button>
       </div>
 
-      <DemandPanel demand={demand} showcase={showcase} />
-      <ShowcasePanel showcase={showcase} options={options} onSet={(slot, label) => void putInShowcase(slot, label)} />
+      <DemandPanel demand={demand} />
+      <ShowcasePanel
+        slots={slots}
+        onPickup={(slot, order) => {
+          void putInShowcase(slot, null);
+          void advance(order, "entregado");
+        }}
+      />
 
       {/* En celular y tablet: pestañas con contador. En pantalla grande: tres columnas. */}
       <div role="tablist" aria-label="Estado de los pedidos" className="grid grid-cols-3 gap-2 lg:hidden">
@@ -429,7 +443,7 @@ function OrderCard({ order, now, onAdvance }: { order: KitchenOrder; now: number
 }
 
 /** Cuántas unidades de cada plato debe cocina ahora: sirve para decidir cuánto poner al horno. */
-function DemandPanel({ demand, showcase }: { demand: [string, number][]; showcase: (string | null)[] }) {
+function DemandPanel({ demand }: { demand: [string, number][] }) {
   return (
     <section aria-label="Platos por preparar" className="bg-surface-container-low space-y-2 rounded-2xl p-4">
       <h2 className="flex items-center gap-2 text-base font-black">
@@ -441,14 +455,10 @@ function DemandPanel({ demand, showcase }: { demand: [string, number][]; showcas
       ) : (
         <ul className="flex flex-wrap gap-2">
           {demand.map(([label, qty]) => {
-            const inCase = showcase.filter((v) => v === label).length;
             return (
               <li key={label} className="bg-surface-container-lowest flex items-center gap-2 rounded-xl px-3 py-2 text-base font-bold">
                 <span className="text-primary text-2xl font-black">{qty}×</span>
                 {label}
-                {inCase > 0 && (
-                  <span className="rounded-full bg-[#dff1e6] px-2 py-0.5 text-xs font-black text-[#1d5a38]">vitrina {inCase}</span>
-                )}
               </li>
             );
           })}
@@ -458,58 +468,45 @@ function DemandPanel({ demand, showcase }: { demand: [string, number][]; showcas
   );
 }
 
-/** Vitrina de 5 espacios compartida por todas las pantallas de cocina. */
+/** Vitrina de 5 espacios: los pedidos listos esperan aquí al mozo. Tocar uno = el mozo lo recogió. */
 function ShowcasePanel({
-  showcase,
-  options,
-  onSet,
+  slots,
+  onPickup,
 }: {
-  showcase: (string | null)[];
-  options: string[];
-  onSet: (slot: number, label: string | null) => void;
+  slots: (KitchenOrder | null)[];
+  onPickup: (slot: number, order: KitchenOrder) => void;
 }) {
-  const [picking, setPicking] = useState<number | null>(null);
   return (
     <section aria-label="Vitrina" className="bg-surface-container-low space-y-2 rounded-2xl p-4">
       <h2 className="flex items-center gap-2 text-base font-black">
         <span className="material-symbols-outlined">storefront</span>
-        Vitrina
+        Vitrina · para el mozo ({slots.filter(Boolean).length}/5)
       </h2>
       <ul className="grid grid-cols-2 gap-2 md:grid-cols-5">
-        {showcase.map((label, i) => (
+        {slots.map((o, i) => (
           <li key={i}>
-            <button
-              type="button"
-              onClick={() => (label ? onSet(i, null) : setPicking(picking === i ? null : i))}
-              aria-label={label ? `Espacio ${i + 1}: ${label}. Tocar para vaciar` : `Espacio ${i + 1} vacío. Tocar para llenar`}
-              className={`flex min-h-20 w-full flex-col items-center justify-center rounded-xl px-2 text-center text-sm font-black ${
-                label ? "bg-[#f5a623] text-[#3a2400]" : "text-outline border-outline-variant border-2 border-dashed"
-              }`}
-            >
-              <span className="text-xs opacity-70">{i + 1}</span>
-              {label ?? "Vacío"}
-            </button>
+            {o ? (
+              <button
+                type="button"
+                onClick={() => onPickup(i, o)}
+                aria-label={`Espacio ${i + 1}: pedido ${o.order_number}. Tocar cuando el mozo lo recoja`}
+                className="flex min-h-24 w-full flex-col items-center justify-center rounded-xl bg-[#2e8b57] px-2 text-center text-white"
+              >
+                <span className="text-xl leading-tight font-black">
+                  {o.delivery_type === "dine_in" && o.table_label ? `Mesa ${o.table_label}` : "Recojo"}
+                </span>
+                <span className="text-sm font-bold">#{o.order_number}</span>
+                <span className="text-xs opacity-90">Tocar al recoger</span>
+              </button>
+            ) : (
+              <div className="text-outline border-outline-variant flex min-h-24 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed text-sm font-bold">
+                <span className="text-xs opacity-70">{i + 1}</span>
+                Libre
+              </div>
+            )}
           </li>
         ))}
       </ul>
-      {picking !== null && (
-        <div className="flex flex-wrap gap-2">
-          {options.length === 0 && <p className="text-on-surface-variant text-sm">No hay platos de horno configurados.</p>}
-          {options.map((o) => (
-            <button
-              key={o}
-              type="button"
-              onClick={() => {
-                onSet(picking, o);
-                setPicking(null);
-              }}
-              className="bg-surface-container-high min-h-11 rounded-xl px-4 text-sm font-bold"
-            >
-              {o}
-            </button>
-          ))}
-        </div>
-      )}
     </section>
   );
 }

@@ -212,9 +212,9 @@ export type Database = {
         ]
       }
       kitchen_showcase: {
-        Row: { slot: number; label: string | null; updated_at: string }
-        Insert: { slot: number; label?: string | null; updated_at?: string }
-        Update: { slot?: number; label?: string | null; updated_at?: string }
+        Row: { slot: number; order_id: string | null; updated_at: string }
+        Insert: { slot: number; order_id?: string | null; updated_at?: string }
+        Update: { slot?: number; order_id?: string | null; updated_at?: string }
         Relationships: []
       }
       restaurant_tables: {
