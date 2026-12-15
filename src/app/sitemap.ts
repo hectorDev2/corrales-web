@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
-import { getProducts } from "@/lib/api/products";
+import { getActiveCategoryOptions, getProducts } from "@/lib/api/products";
+import { slugifyCategoryName } from "@/lib/menu/category-routes";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600;
@@ -34,6 +35,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "weekly",
         priority: 0.6,
       });
+    }
+    // Páginas de categoría: candidatas a enlaces de sitio en Google. Solo slugs únicos (los repetidos no resuelven).
+    const slugs = (await getActiveCategoryOptions()).map((c) => slugifyCategoryName(c.name));
+    for (const slug of slugs.filter((s) => slugs.indexOf(s) === slugs.lastIndexOf(s))) {
+      entries.push({ url: `${SITE_URL}/carta/${slug}`, lastModified: now, changeFrequency: "weekly", priority: 0.7 });
     }
   } catch {
     // Si la BD no responde, el sitemap sigue sirviendo las páginas estáticas.

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import {
@@ -15,6 +16,22 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 // Solo datos verificados. Falta agregar address, telephone y openingHours
 // cuando el negocio confirme los reales (los del footer son de ejemplo).
+export const metadata: Metadata = {
+  title: { absolute: "Pollería Corrales Cusco — Pollo a la brasa, parrillas y delivery" },
+  description:
+    "Pollería Corrales en Cusco: pollo a la brasa, parrillas, mollejitas y comida rápida. Pide online para delivery, recojo o en mesa.",
+  alternates: { canonical: "/" },
+};
+
+// Nombre del sitio para el resultado de Google.
+const WEBSITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Pollería Corrales",
+  alternateName: ["Corrales", "Pollería Corrales Cusco"],
+  url: SITE_URL,
+};
+
 const RESTAURANT_JSON_LD = {
   "@context": "https://schema.org",
   "@type": "Restaurant",
@@ -24,19 +41,22 @@ const RESTAURANT_JSON_LD = {
   servesCuisine: ["Pollo a la brasa", "Parrillas", "Comida rápida"],
   acceptsReservations: true,
   hasMenu: `${SITE_URL}/menu`,
+  areaServed: "Cusco, Perú",
+  address: { "@type": "PostalAddress", addressLocality: "Cusco", addressCountry: "PE" },
 };
 
 export default function Home() {
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(RESTAURANT_JSON_LD).replace(/</g, "\\u003c"),
-        }}
-      />
+      {[WEBSITE_JSON_LD, RESTAURANT_JSON_LD].map((data) => (
+        <script
+          key={data["@type"]}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+        />
+      ))}
       <h1 className="sr-only">
-        {SITE_NAME}: pollo a la brasa, parrillas y comida rápida con delivery
+        {SITE_NAME} en Cusco: pollo a la brasa, parrillas y comida rápida con delivery
       </h1>
       <Suspense fallback={<HomeLoadingSkeleton />}>
         <HomeContent />
