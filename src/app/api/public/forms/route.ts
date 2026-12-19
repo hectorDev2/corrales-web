@@ -5,6 +5,20 @@ import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 export const runtime = "nodejs";
 
 const MAX_RESUME_SIZE = 5 * 1024 * 1024;
+const RATE_LIMIT = 5;
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+// shortcut: memoria por instancia, se reinicia con cada despliegue; pasar a una tabla o al firewall de Vercel si llega spam.
+const recentHits = new Map<string, number[]>();
+
+function isRateLimited(key: string): boolean {
+  const now = Date.now();
+  const hits = (recentHits.get(key) ?? []).filter((time) => now - time < RATE_WINDOW_MS);
+  if (hits.length >= RATE_LIMIT) return true;
+  if (recentHits.size > 5000) recentHits.clear();
+  recentHits.set(key, [...hits, now]);
+  return false;
+}
+
 const VALID_RATINGS = ["Excelente", "Muy buena", "Buena", "Puede mejorar"] as const;
 
 type FormType = "newsletter" | "survey" | "corporate-sales" | "job-application" | "complaint";
@@ -64,6 +78,14 @@ export async function POST(request: NextRequest) {
   if ("error" in parsed) return jsonError(parsed.error);
 
   const { type, fields } = parsed;
+
+  // Campo trampa relleno = bot: se responde como éxito y no se guarda nada.
+  if (recordValue(fields, "website")) return NextResponse.json({ ok: true });
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim();
+  if (ip && isRateLimited(`${type}:${ip}`)) {
+    return jsonError("Recibimos varios envíos seguidos. Intenta de nuevo en unos minutos.", 429);
+  }
 
   try {
     const admin = createSupabaseAdminClient();
@@ -212,7 +234,8 @@ export async function POST(request: NextRequest) {
       fullName.length < 2 ||
       fullName.length > 150 ||
       !isEmail(email) ||
-      (phone && (phone.length < 7 || phone.length > 20)) ||
+      phone.length > 20 ||
+      phone.replace(/\D/g, "").length < 9 ||
       !acceptedTerms ||
       !(resume instanceof File)
     ) {
@@ -234,7 +257,7 @@ export async function POST(request: NextRequest) {
     const { error: insertError } = await admin.from("job_applications").insert({
       full_name: fullName,
       email,
-      phone: phone || null,
+      phone,
       cv_storage_path: path,
       cv_file_name: resume.name.slice(0, 255),
       cv_content_type: "application/pdf",

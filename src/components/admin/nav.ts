@@ -18,6 +18,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/reservas", icon: "event_seat", label: "Reservas" },
       { href: "/admin/historial", icon: "history", label: "Historial" },
       { href: "/admin/facturacion", icon: "receipt", label: "Facturación" },
+      { href: "/admin/postulaciones", icon: "work", label: "Postulaciones" },
     ],
   },
   {

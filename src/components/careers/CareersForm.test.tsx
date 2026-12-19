@@ -18,6 +18,7 @@ describe("CareersForm", () => {
 
     await user.type(screen.getByLabelText("Nombre completo"), "Ana Pérez");
     await user.type(screen.getByLabelText("Correo electrónico"), "ana@example.com");
+    await user.type(screen.getByLabelText(/Teléfono|Celular/), "987654321");
     await user.upload(
       screen.getByLabelText("CV en PDF"),
       new File(["resume"], "ana-perez.pdf", { type: "application/pdf" }),
