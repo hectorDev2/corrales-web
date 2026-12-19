@@ -6,6 +6,7 @@ import {
   type PaymentItem,
   readOrderAmount,
 } from "@/lib/payment/culqi-server";
+import { receiptColumns } from "@/lib/receipt";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import type { Json } from "@/types/database.types";
 
@@ -35,7 +36,10 @@ export async function POST(req: NextRequest) {
     items,
   } = body as Partial<PaymentRequest>;
 
+  const receipt = receiptColumns(body);
+
   if (
+    !receipt ||
     typeof token !== "string" ||
     !token ||
     typeof email !== "string" ||
@@ -84,6 +88,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (Object.keys(receipt).length > 0) {
+    const { error: receiptError } = await admin.from("orders").update(receipt).eq("id", orderId);
+    if (receiptError) {
+      await cancelPendingOrder(admin, orderId);
+      return NextResponse.json({ error: "No se pudo registrar el comprobante." }, { status: 500 });
+    }
+  }
+
   const charge = await chargeCulqi({
     amount,
     email,
@@ -104,5 +116,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: charge.message }, { status: 400 });
   }
 
-  return NextResponse.json({ chargeId: charge.chargeId, orderNumber });
+  return NextResponse.json({ chargeId: charge.chargeId, orderNumber, orderId });
 }

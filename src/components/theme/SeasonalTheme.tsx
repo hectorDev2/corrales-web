@@ -25,5 +25,10 @@ export function SeasonalTheme() {
   const mode = getActiveMode(settings);
   if (mode === "none") return null;
 
-  return <SeasonalEffects mode={mode} intensity={settings.intensity} />;
+  // Franja propia en el flujo de la página: la decoración nunca tapa botones ni texto.
+  return (
+    <div className="relative h-24 overflow-hidden">
+      <SeasonalEffects mode={mode} intensity={settings.intensity} contained />
+    </div>
+  );
 }

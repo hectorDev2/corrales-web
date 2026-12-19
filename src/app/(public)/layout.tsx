@@ -9,6 +9,7 @@ import {
   SubHeader,
 } from "@/components/layout";
 import { TableBanner } from "@/components/mesa";
+import { LastOrderLink } from "@/components/orders/LastOrderLink";
 import { SeasonalTheme } from "@/components/theme";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -19,12 +20,13 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <Header />
       <SubHeader />
       <CartDrawer />
+      <SeasonalTheme />
       <main className="flex-1 pb-[72px] md:pb-0">{children}</main>
       <PublicFooter />
       <BottomNav />
+      <LastOrderLink />
       <LocationModal />
       <LocationBanner />
-      <SeasonalTheme />
     </>
   );
 }

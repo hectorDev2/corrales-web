@@ -6,7 +6,7 @@ import { useCartStore } from "@/store/cart";
 import { useTableSession } from "@/store/table-session";
 
 export function OrderSummary() {
-  const { items, subtotal, total, deliveryCost } = useCartStore();
+  const { items, subtotal, total, deliveryCost, removeItem } = useCartStore();
   const isTable = useTableSession((s) => s.table !== null);
 
   return (
@@ -20,8 +20,8 @@ export function OrderSummary() {
 
       {/* Item list */}
       <div className="space-y-4 mb-8">
-        {items.map(({ product, variant, quantity }) => (
-          <div key={variant.id} className="flex items-center gap-4">
+        {items.map(({ key, product, variant, quantity }) => (
+          <div key={key} className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 relative">
               <Image
                 src={product.image.src}
@@ -45,6 +45,16 @@ export function OrderSummary() {
             <p className="font-bold text-primary shrink-0">
               S/ {(variant.price * quantity).toFixed(2)}
             </p>
+            <button
+              type="button"
+              onClick={() => removeItem(key)}
+              aria-label={`Eliminar ${product.name}`}
+              className="text-on-surface-variant hover:text-primary flex size-8 shrink-0 items-center justify-center rounded-full transition-colors"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                delete
+              </span>
+            </button>
           </div>
         ))}
       </div>

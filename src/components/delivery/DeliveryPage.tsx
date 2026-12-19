@@ -3,14 +3,18 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { RouteMap } from "@/components/orders/RouteMap";
 import {
   getAvailableOrders,
   getMyOrders,
   markDelivered,
   takeOrder,
 } from "@/lib/api/delivery";
+import { coordsFromUrl, googleDirectionsUrl, type LatLng } from "@/lib/maps";
 import { supabase } from "@/lib/supabase";
 import type { AdminOrder } from "@/types/admin";
+
+import { useShareLocation } from "./useShareLocation";
 
 interface Props {
   userId: string;
@@ -22,6 +26,8 @@ export function DeliveryPage({ userId, fullName }: Props) {
   const [myOrders, setMyOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [takingId, setTakingId] = useState<string | null>(null);
+
+  const { error: locationError, position } = useShareLocation(myOrders.map((o) => o.id));
 
   async function fetchAll() {
     try {
@@ -65,12 +71,12 @@ export function DeliveryPage({ userId, fullName }: Props) {
     }
   }
 
-  async function handleDelivered(orderId: string) {
+  async function handleDelivered(orderId: string, code: string) {
     try {
-      await markDelivered(orderId);
+      await markDelivered(orderId, code);
       toast.success("Pedido entregado. ¡Buen trabajo!");
-    } catch {
-      toast.error("No se pudo actualizar el pedido.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo actualizar el pedido.");
     }
   }
 
@@ -91,6 +97,17 @@ export function DeliveryPage({ userId, fullName }: Props) {
           <p className="text-sm font-black text-primary">{myOrders.length} Pedidos</p>
         </div>
       </div>
+
+      {locationError && (
+        <p role="alert" className="rounded-xl bg-[#fdf1d6] px-4 py-3 text-xs font-bold text-[#7a4b00]">
+          {locationError}
+        </p>
+      )}
+      {myOrders.length > 0 && (
+        <p className="text-on-surface-variant text-xs">
+          Mantén esta página abierta y la pantalla encendida para que el cliente vea tu recorrido.
+        </p>
+      )}
 
       {loading ? (
         <div className="flex justify-center py-16">
@@ -171,6 +188,7 @@ export function DeliveryPage({ userId, fullName }: Props) {
                   <DeliveryOrderCard
                     key={order.id}
                     order={order}
+                    position={position}
                     onDelivered={handleDelivered}
                   />
                 ))}
@@ -257,12 +275,17 @@ function AvailableOrderCard({
 
 function DeliveryOrderCard({
   order,
+  position,
   onDelivered,
 }: {
   order: AdminOrder;
-  onDelivered: (id: string) => void;
+  position: LatLng | null;
+  onDelivered: (id: string, code: string) => void;
 }) {
   const whatsappHref = `https://wa.me/51${order.customer_phone.replace(/\s/g, "")}`;
+  const [code, setCode] = useState("");
+  const coords = coordsFromUrl(order.customer_location_url);
+  const destination = coords ? `${coords.lat},${coords.lng}` : order.customer_address;
 
   return (
     <div className="bg-white rounded-3xl shadow-card overflow-hidden">
@@ -338,11 +361,31 @@ function DeliveryOrderCard({
         </div>
       </div>
 
+      {position && coords && (
+        <div className="px-4 pb-2">
+          <RouteMap driver={position} destination={coords} />
+        </div>
+      )}
+
+      <label className="block px-4 pb-1">
+        <span className="text-on-surface-variant text-[11px] font-bold tracking-widest uppercase">
+          Código que te dicta el cliente
+        </span>
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="0000"
+          className="bg-surface-container-high text-on-surface mt-1 w-full rounded-xl py-3 text-center text-2xl font-black tracking-[0.5em] focus:outline-2"
+        />
+      </label>
+
       {/* Actions */}
       <div className="p-4 bg-surface-container-low/30 grid grid-cols-2 gap-3">
-        {order.customer_location_url ? (
+        {destination ? (
           <a
-            href={order.customer_location_url}
+            href={googleDirectionsUrl(destination)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 py-3 rounded-xl bg-surface-container-highest text-on-surface-variant text-[11px] font-bold uppercase tracking-wider transition-all active:scale-95"
@@ -350,7 +393,7 @@ function DeliveryOrderCard({
             <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
               map
             </span>
-            Ver mapa
+            Navegar
           </a>
         ) : (
           <a
@@ -367,8 +410,9 @@ function DeliveryOrderCard({
         )}
 
         <button
-          onClick={() => onDelivered(order.id)}
-          className="flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-on-primary text-[11px] font-bold uppercase tracking-wider shadow-lg shadow-primary/20 transition-all active:scale-95"
+          onClick={() => onDelivered(order.id, code)}
+          disabled={code.length !== 4}
+          className="disabled:opacity-50 flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-on-primary text-[11px] font-bold uppercase tracking-wider shadow-lg shadow-primary/20 transition-all active:scale-95"
         >
           <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
             check_circle

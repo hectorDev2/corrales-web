@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { InstitutionalPage } from "@/components/institutional";
+import { PHONE_LABEL, WHATSAPP_NUMBER } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Contáctanos — Corrales",
@@ -13,7 +14,7 @@ export default function Page() {
       <p>Estamos para ayudarte. Escríbenos o llámanos y nuestro equipo te atenderá con gusto.</p>
       <div className="grid gap-4 md:grid-cols-3">
         <a
-          href="tel:5050505"
+          href={`tel:+${WHATSAPP_NUMBER}`}
           className="bg-surface-container-low text-on-surface hover:bg-primary/10 hover:text-primary rounded-2xl p-5 font-bold transition-colors"
         >
           <span
@@ -23,7 +24,7 @@ export default function Page() {
             call
           </span>
           Llámanos
-          <span className="text-on-surface-variant mt-1 block text-sm font-normal">505-0505</span>
+          <span className="text-on-surface-variant mt-1 block text-sm font-normal">{PHONE_LABEL}</span>
         </a>
         <a
           href="mailto:corrales@contacto.pe"
@@ -41,7 +42,7 @@ export default function Page() {
           </span>
         </a>
         <a
-          href="https://wa.me/51999999999"
+          href={`https://wa.me/${WHATSAPP_NUMBER}`}
           target="_blank"
           rel="noopener noreferrer"
           className="bg-surface-container-low text-on-surface hover:bg-primary/10 hover:text-primary rounded-2xl p-5 font-bold transition-colors"

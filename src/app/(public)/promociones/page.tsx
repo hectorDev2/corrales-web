@@ -4,6 +4,7 @@ import { getProducts } from "@/lib/api/products";
 export const metadata = {
   title: "Promociones — Pollería & Fastfood Corrales",
   description: "Encuentra las promociones vigentes de Corrales.",
+  alternates: { canonical: "/promociones" },
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {

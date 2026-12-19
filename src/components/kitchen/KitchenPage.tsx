@@ -8,6 +8,9 @@ import {
   type KitchenStatus,
   advanceKitchenOrder,
   getKitchenOrders,
+  getShowcase,
+  itemLabel,
+  setShowcaseSlot,
 } from "@/lib/api/kitchen";
 import { beep } from "@/lib/beep";
 import { supabase } from "@/lib/supabase";
@@ -52,6 +55,7 @@ export function KitchenPage() {
   const [tab, setTab] = useState<KitchenStatus>("pendiente");
   const [sound, setSound] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [showcase, setShowcase] = useState<(string | null)[]>([null, null, null, null, null]);
   const knownIds = useRef<Set<string> | null>(null);
   const soundRef = useRef(false);
 
@@ -87,14 +91,20 @@ export function KitchenPage() {
   }, []);
 
   useEffect(() => {
+    const loadShowcase = () => void getShowcase().then(setShowcase).catch(() => {});
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
+    loadShowcase();
     const channel = supabase
       .channel("kitchen-orders")
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => void load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "kitchen_showcase" }, loadShowcase)
       .subscribe();
     // Respaldo por si se pierde la conexión en tiempo real.
-    const poll = setInterval(() => void load(), 30_000);
+    const poll = setInterval(() => {
+      void load();
+      loadShowcase();
+    }, 30_000);
     return () => {
       clearInterval(poll);
       void supabase.removeChannel(channel);
@@ -122,10 +132,16 @@ export function KitchenPage() {
     if (next) beep(); // también confirma que se escucha
   }
 
-  async function advance(order: KitchenOrder, next: "preparando" | "listo") {
+  async function advance(order: KitchenOrder, next: "preparando" | "listo" | "entregado") {
     // Se actualiza al instante; el tiempo real confirma después.
-    setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: next } : o)));
-    if (next === "listo") toast.success(`Pedido #${order.order_number} listo.`);
+    setOrders((prev) =>
+      next === "entregado"
+        ? prev.filter((o) => o.id !== order.id)
+        : prev.map((o) => (o.id === order.id ? { ...o, status: next } : o)),
+    );
+    if (next === "listo") {
+      toast.success(`Pedido #${order.order_number} listo.`);
+    }
     try {
       await advanceKitchenOrder(order.id, next);
     } catch {
@@ -133,6 +149,9 @@ export function KitchenPage() {
       void load();
     }
   }
+
+  // Espacio → pedido que lo ocupa. Si el pedido ya no está en «listo» (lo cerró otro), el espacio cuenta como libre.
+  const slots = showcase.map((id) => orders.find((o) => o.id === id && o.status === "listo") ?? null);
 
   // Cada puesto ve solo los productos de su estación.
   const visible = useMemo(
@@ -148,10 +167,45 @@ export function KitchenPage() {
     listo: visible.filter((o) => o.status === "listo"),
   };
 
+  // Todo pedido listo de mesa o recojo que no esté en la vitrina ocupa un espacio libre (delivery lo recoge el repartidor).
+  // `tried` evita reintentar sin fin si el guardado falla.
+  const tried = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (loading) return;
+    const free = slots.flatMap((o, i) => (o === null ? [i] : []));
+    orders
+      .filter((o) => o.status === "listo" && o.delivery_type !== "delivery" && !slots.some((s) => s?.id === o.id) && !tried.current.has(o.id))
+      .slice(0, free.length)
+      .forEach((o, k) => {
+        tried.current.add(o.id);
+        void putInShowcase(free[k], o.id);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders, showcase, loading]);
+
+  // Por preparar: todo lo que cocina aún debe a los clientes (nuevos + en preparación).
+  const demand = useMemo(() => {
+    const m = new Map<string, number>();
+    visible
+      .filter((o) => o.status !== "listo")
+      .forEach((o) => o.items.forEach((i) => m.set(itemLabel(i), (m.get(itemLabel(i)) ?? 0) + i.quantity)));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }, [visible]);
+
+  async function putInShowcase(slot: number, orderId: string | null) {
+    setShowcase((prev) => prev.map((v, i) => (i === slot ? orderId : v)));
+    try {
+      await setShowcaseSlot(slot + 1, orderId);
+    } catch {
+      toast.error("No se pudo actualizar la vitrina.");
+      void getShowcase().then(setShowcase).catch(() => {});
+    }
+  }
+
   const columns = (["pendiente", "preparando", "listo"] as const).map((status) => ({
     status,
     orders: byStatus[status],
-    onAdvance: (status === "pendiente" ? "preparando" : status === "preparando" ? "listo" : null) as "preparando" | "listo" | null,
+    onAdvance: (status === "pendiente" ? "preparando" : status === "preparando" ? "listo" : "entregado") as "preparando" | "listo" | "entregado",
   }));
 
   return (
@@ -186,6 +240,15 @@ export function KitchenPage() {
           {sound ? "Sonido activado" : "Activar sonido"}
         </button>
       </div>
+
+      <DemandPanel demand={demand} />
+      <ShowcasePanel
+        slots={slots}
+        onPickup={(slot, order) => {
+          void putInShowcase(slot, null);
+          void advance(order, "entregado");
+        }}
+      />
 
       {/* En celular y tablet: pestañas con contador. En pantalla grande: tres columnas. */}
       <div role="tablist" aria-label="Estado de los pedidos" className="grid grid-cols-3 gap-2 lg:hidden">
@@ -239,7 +302,8 @@ export function KitchenPage() {
                         key={o.id}
                         order={o}
                         now={now}
-                        onAdvance={onAdvance ? () => void advance(o, onAdvance) : null}
+                        // Delivery lo entrega el repartidor: cocina no lo retira.
+                        onAdvance={o.status === "listo" && o.delivery_type === "delivery" ? null : () => void advance(o, onAdvance)}
                       />
                     ))}
                   </div>
@@ -278,7 +342,7 @@ const STATUS = {
   listo: {
     title: "Listos",
     icon: "check_circle",
-    hint: "Esperan a que los recojan o los sirvan.",
+    hint: "Toca «Servido / retirado» cuando salga. Delivery lo cierra el repartidor.",
     solid: "bg-[#2e8b57] text-white",
     soft: "bg-[#dff1e6] text-[#1d5a38]",
     border: "border-[#2e8b57]",
@@ -374,14 +438,85 @@ function OrderCard({ order, now, onAdvance }: { order: KitchenOrder; now: number
             type="button"
             onClick={onAdvance}
             className={`flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl text-lg font-black transition active:scale-[0.98] ${
-              order.status === "pendiente" ? STATUS.preparando.solid : STATUS.listo.solid
+              order.status === "pendiente" ? STATUS.preparando.solid : order.status === "preparando" ? STATUS.listo.solid : "bg-surface-container-high text-on-surface"
             }`}
           >
-            <span className="material-symbols-outlined text-2xl">{order.status === "pendiente" ? "play_arrow" : "check_circle"}</span>
-            {order.status === "pendiente" ? "Empezar a preparar" : "Marcar como listo"}
+            <span className="material-symbols-outlined text-2xl">
+              {order.status === "pendiente" ? "play_arrow" : order.status === "preparando" ? "check_circle" : "done_all"}
+            </span>
+            {order.status === "pendiente" ? "Empezar a preparar" : order.status === "preparando" ? "Marcar como listo" : "Servido / retirado"}
           </button>
         )}
       </div>
     </article>
+  );
+}
+
+/** Cuántas unidades de cada plato debe cocina ahora: sirve para decidir cuánto poner al horno. */
+function DemandPanel({ demand }: { demand: [string, number][] }) {
+  return (
+    <section aria-label="Platos por preparar" className="bg-surface-container-low space-y-2 rounded-2xl p-4">
+      <h2 className="flex items-center gap-2 text-base font-black">
+        <span className="material-symbols-outlined">outdoor_grill</span>
+        Por preparar ahora
+      </h2>
+      {demand.length === 0 ? (
+        <p className="text-on-surface-variant text-sm font-bold">Sin platos pendientes</p>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {demand.map(([label, qty]) => {
+            return (
+              <li key={label} className="bg-surface-container-lowest flex items-center gap-2 rounded-xl px-3 py-2 text-base font-bold">
+                <span className="text-primary text-2xl font-black">{qty}×</span>
+                {label}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Vitrina de 5 espacios: los pedidos listos esperan aquí al mozo. Tocar uno = el mozo lo recogió. */
+function ShowcasePanel({
+  slots,
+  onPickup,
+}: {
+  slots: (KitchenOrder | null)[];
+  onPickup: (slot: number, order: KitchenOrder) => void;
+}) {
+  return (
+    <section aria-label="Vitrina" className="bg-surface-container-low space-y-2 rounded-2xl p-4">
+      <h2 className="flex items-center gap-2 text-base font-black">
+        <span className="material-symbols-outlined">storefront</span>
+        Vitrina · para el mozo ({slots.filter(Boolean).length}/5)
+      </h2>
+      <ul className="grid grid-cols-2 gap-2 md:grid-cols-5">
+        {slots.map((o, i) => (
+          <li key={i}>
+            {o ? (
+              <button
+                type="button"
+                onClick={() => onPickup(i, o)}
+                aria-label={`Espacio ${i + 1}: pedido ${o.order_number}. Tocar cuando el mozo lo recoja`}
+                className="flex min-h-24 w-full flex-col items-center justify-center rounded-xl bg-[#2e8b57] px-2 text-center text-white"
+              >
+                <span className="text-xl leading-tight font-black">
+                  {o.delivery_type === "dine_in" && o.table_label ? `Mesa ${o.table_label}` : "Recojo"}
+                </span>
+                <span className="text-sm font-bold">#{o.order_number}</span>
+                <span className="text-xs opacity-90">Tocar al recoger</span>
+              </button>
+            ) : (
+              <div className="text-outline border-outline-variant flex min-h-24 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed text-sm font-bold">
+                <span className="text-xs opacity-70">{i + 1}</span>
+                Libre
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -85,4 +85,22 @@ describe("UpsellSection", () => {
       }
     }
   });
+
+  it("keeps a suggestion visible after it is added to the cart", async () => {
+    const { rerender } = render(<UpsellSection />);
+    await screen.findByText("Chicha Morada");
+
+    items.push({
+      key: "chicha",
+      product: { id: "bebida-1", category: "Bebidas" },
+      variant: { id: "chicha-variant" },
+    });
+    try {
+      rerender(<UpsellSection />);
+      expect(screen.getByText("Chicha Morada")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Agregado/ })).toBeInTheDocument();
+    } finally {
+      items.pop();
+    }
+  });
 });

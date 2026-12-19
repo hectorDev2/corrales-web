@@ -21,6 +21,8 @@ export async function generateMetadata({
     title: `${product.name} — ${SITE_NAME}`,
     description,
     alternates: { canonical: `/producto/${product.id}` },
+    // Las fichas no van a Google; follow para que los enlaces sigan contando.
+    robots: { index: false, follow: true },
     openGraph: { title: product.name, description, images: product.image.src ? [product.image.src] : undefined },
   };
 }

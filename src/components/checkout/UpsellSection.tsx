@@ -41,11 +41,10 @@ export function UpsellSection() {
       .catch(() => {});
   }, []);
 
-  const cartCategories = [...new Set(items.map((i) => i.product.category))];
+  // Fijas al entrar: si siguieran al carrito, agregar una bebida ocultaría las bebidas.
+  const [cartCategories] = useState(() => [...new Set(items.map((i) => i.product.category))]);
   const suggestedCategories = getSuggestedCategories(cartCategories);
-  const products = allProducts.filter(
-    (p) => suggestedCategories.includes(p.category) && !items.some((i) => i.product.id === p.id),
-  );
+  const products = allProducts.filter((p) => suggestedCategories.includes(p.category));
 
   if (products.length === 0) return null;
 

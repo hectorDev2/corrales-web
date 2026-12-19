@@ -17,13 +17,13 @@ interface Props {
   onCancel: (id: string) => void;
 }
 
-const STATUS_CONFIG: Record<AdminOrderStatus, { label: string; bg: string; text: string }> = {
-  pendiente:  { label: "Pendiente",  bg: "bg-yellow-100", text: "text-yellow-800" },
-  preparando: { label: "Preparando", bg: "bg-blue-100",   text: "text-blue-700"   },
-  listo:      { label: "Listo",      bg: "bg-green-100",  text: "text-green-700"  },
-  en_camino:  { label: "En Camino",  bg: "bg-purple-100", text: "text-purple-700" },
-  entregado:  { label: "Entregado",  bg: "bg-gray-100",   text: "text-gray-600"   },
-  cancelado:  { label: "Cancelado",  bg: "bg-red-100",    text: "text-red-600"    },
+const STATUS_CONFIG: Record<AdminOrderStatus, { label: string; bg: string; text: string; border: string; head: string }> = {
+  pendiente:  { label: "Pendiente",  bg: "bg-yellow-100", text: "text-yellow-800", border: "border-yellow-400", head: "bg-yellow-50" },
+  preparando: { label: "Preparando", bg: "bg-blue-100",   text: "text-blue-700", border: "border-blue-400", head: "bg-blue-50" },
+  listo:      { label: "Listo",      bg: "bg-green-100",  text: "text-green-700", border: "border-green-500", head: "bg-green-50" },
+  en_camino:  { label: "En Camino",  bg: "bg-purple-100", text: "text-purple-700", border: "border-purple-400", head: "bg-purple-50" },
+  entregado:  { label: "Entregado",  bg: "bg-gray-100",   text: "text-gray-600", border: "border-gray-400", head: "bg-gray-50" },
+  cancelado:  { label: "Cancelado",  bg: "bg-red-100",    text: "text-red-600", border: "border-red-400", head: "bg-red-50" },
 };
 
 export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, onCancel }: Props) {
@@ -47,7 +47,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
       setPrinting(null);
     }
   }
-  const { label, bg, text } = STATUS_CONFIG[order.status];
+  const { label, bg, text, border, head } = STATUS_CONFIG[order.status];
   const whatsappHref = `https://wa.me/51${order.customer_phone.replace(/\s/g, "")}`;
   const createdAt = new Date(order.created_at).toLocaleTimeString("es-PE", {
     hour: "2-digit",
@@ -55,9 +55,9 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
   });
 
   return (
-    <div className="bg-white rounded-3xl shadow-card overflow-hidden transition-all duration-300">
+    <div className={`bg-white rounded-3xl border-2 border-t-8 ${border} shadow-lg overflow-hidden transition-all duration-300`}>
       {/* Header */}
-      <div className="p-5 border-b border-outline-variant/15 flex justify-between items-start">
+      <div className={`p-5 border-b-2 ${border} ${head} flex justify-between items-start`}>
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-black tracking-tighter text-on-surface">
@@ -129,6 +129,16 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
                 </span>
                 Ver ubicación
               </a>
+            )}
+
+            {order.delivery_type !== "dine_in" && (
+              <p className="text-on-surface-variant mt-2 text-xs font-bold">
+                {order.customer_doc_type === "ruc"
+                  ? `Factura · RUC ${order.customer_doc_number} · ${order.customer_business_name}`
+                  : order.customer_doc_type === "dni"
+                    ? `Boleta · DNI ${order.customer_doc_number}`
+                    : "Nota de venta"}
+              </p>
             )}
 
             {order.customer_notes && (
@@ -373,6 +383,9 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
           orderNumber={order.order_number}
           total={order.total}
           invoice={order.invoice}
+          docType={order.customer_doc_type}
+          docNumber={order.customer_doc_number}
+          businessName={order.customer_business_name}
           onClose={() => setInvoiceOpen(false)}
         />
       )}

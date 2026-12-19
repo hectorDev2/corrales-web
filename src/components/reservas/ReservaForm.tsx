@@ -7,8 +7,8 @@ import { toast } from "sonner";
 import { createReservation } from "@/lib/api/reservations";
 
 import { TIME_SLOTS, type ReservaFormData, reservaSchema } from "./reservaSchema";
+import { WHATSAPP_NUMBER } from "@/lib/site";
 
-const WHATSAPP_NUMBER = "51999999999"; // TODO: reemplazar con el número real
 
 function buildWhatsAppMessage(data: ReservaFormData): string {
   const lines = [

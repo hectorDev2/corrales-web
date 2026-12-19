@@ -72,5 +72,9 @@ describe("CheckoutForm", () => {
 
     expect(await screen.findByText("Pago seguro")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Pagar con Culqi/ })).toBeInTheDocument();
+    expect(screen.queryByText("También te puede interesar")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Factura" }));
+    expect(screen.getByLabelText("RUC")).toBeInTheDocument();
+    expect(screen.getByLabelText("Razón social")).toBeInTheDocument();
   });
 });

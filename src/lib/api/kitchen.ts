@@ -58,7 +58,30 @@ export async function getKitchenOrders(): Promise<KitchenOrder[]> {
   }));
 }
 
-export async function advanceKitchenOrder(id: string, status: "preparando" | "listo"): Promise<void> {
+export async function advanceKitchenOrder(id: string, status: "preparando" | "listo" | "entregado"): Promise<void> {
   const { error } = await supabase.from("orders").update({ status }).eq("id", id);
   if (error) throw error;
+}
+
+/** Texto que identifica un plato en el contador y en la vitrina: «Producto · variante». */
+export function itemLabel(i: { product_name: string; variant_label: string | null }) {
+  return i.variant_label ? `${i.product_name} · ${i.variant_label}` : i.product_name;
+}
+
+/** Pedido (id) que ocupa cada uno de los 5 espacios de la vitrina; null = libre. */
+export async function getShowcase(): Promise<(string | null)[]> {
+  const { data, error } = await supabase.from("kitchen_showcase").select("slot, order_id").order("slot");
+  if (error) throw error;
+  return data.map((r) => r.order_id);
+}
+
+export async function setShowcaseSlot(slot: number, orderId: string | null): Promise<void> {
+  const { data, error } = await supabase
+    .from("kitchen_showcase")
+    .update({ order_id: orderId, updated_at: new Date().toISOString() })
+    .eq("slot", slot)
+    .select("slot");
+  if (error) throw error;
+  // RLS o una fila inexistente no dan error: sin esta comprobación el cambio se "pierde" en silencio.
+  if (!data?.length) throw new Error(`El espacio ${slot} de la vitrina no se pudo guardar.`);
 }

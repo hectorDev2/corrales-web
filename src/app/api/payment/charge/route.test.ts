@@ -74,7 +74,7 @@ describe("POST /api/payment/charge", () => {
         },
       ],
     });
-    expect(response.json()).resolves.toEqual({ chargeId: "ch_123", orderNumber: 42 });
+    expect(response.json()).resolves.toEqual({ chargeId: "ch_123", orderNumber: 42, orderId: "order-1" });
     expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toMatchObject({
       amount: 2750,
     });

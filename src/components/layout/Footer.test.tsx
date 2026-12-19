@@ -28,10 +28,10 @@ describe("Footer", () => {
       "href",
       "/institucional/formularios/encuesta",
     );
-    expect(screen.getByRole("link", { name: /505-0505/ })).toHaveAttribute("href", "tel:5050505");
+    expect(screen.getByRole("link", { name: /984 020 293/ })).toHaveAttribute("href", "tel:+51984020293");
     expect(screen.getByRole("link", { name: /Servicio al cliente/ })).toHaveAttribute(
       "href",
-      "https://wa.me/51999999999",
+      "https://wa.me/51984020293",
     );
     expect(screen.getByRole("link", { name: /Ventas corporativas/ })).toHaveAttribute(
       "href",

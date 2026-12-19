@@ -9,12 +9,16 @@ interface InvoiceModalProps {
   total: number;
   invoice: { id: string; series: string; number: number; sunat_status: string; pdf_url: string | null } | null;
   onClose: () => void;
+  /** Lo que el cliente pidió en el checkout. */
+  docType?: string | null;
+  docNumber?: string | null;
+  businessName?: string | null;
 }
 
-export function InvoiceModal({ orderId, orderNumber, total, invoice, onClose }: InvoiceModalProps) {
-  const [invoiceType, setInvoiceType] = useState<"boleta" | "factura">("boleta");
-  const [docNumber, setDocNumber] = useState("");
-  const [businessName, setBusinessName] = useState("");
+export function InvoiceModal({ orderId, orderNumber, total, invoice, onClose, ...customer }: InvoiceModalProps) {
+  const [invoiceType, setInvoiceType] = useState<"boleta" | "factura">(customer.docType === "ruc" ? "factura" : "boleta");
+  const [docNumber, setDocNumber] = useState(customer.docNumber ?? "");
+  const [businessName, setBusinessName] = useState(customer.businessName ?? "");
   const [address, setAddress] = useState("");
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ numero_completo: string; pdf_url: string | null } | null>(null);
