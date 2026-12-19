@@ -4,20 +4,21 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
 import type { FooterSettings } from "@/lib/api/settings";
+import { ADDRESS, MAPS_URL, PHONE_LABEL, WHATSAPP_NUMBER } from "@/lib/site";
 
 const DEFAULT_FOOTER: FooterSettings = {
   aboutText: "Pollería & Fastfood. Recetas familiares que han pasado de generación en generación.",
-  whatsapp: "51999999999",
+  whatsapp: WHATSAPP_NUMBER,
   email: "corrales@contacto.pe",
-  address: "Av. La Marina 1234, Lima",
+  address: ADDRESS,
   sections: [
     {
       title: "Contacto",
       links: [
         { label: "Contáctanos", href: "/institucional/formularios/contactanos" },
         { label: "Encuesta", href: "/institucional/formularios/encuesta" },
-        { label: "505-0505", href: "tel:5050505" },
-        { label: "Servicio al cliente", href: `https://wa.me/51999999999` },
+        { label: PHONE_LABEL, href: `tel:+${WHATSAPP_NUMBER}` },
+        { label: "Servicio al cliente", href: `https://wa.me/${WHATSAPP_NUMBER}` },
       ],
     },
     {
@@ -128,6 +129,12 @@ export function Footer() {
             <h4 className="mb-6 text-lg font-bold uppercase">Contacto</h4>
             <ul className="space-y-4">
               <li>
+                <FooterLink href={MAPS_URL}>
+                  <span className="material-symbols-outlined">location_on</span>
+                  {ADDRESS}
+                </FooterLink>
+              </li>
+              <li>
                 <FooterLink href="/institucional/formularios/contactanos">
                   <span className="material-symbols-outlined">support_agent</span>
                   Contáctanos
@@ -140,9 +147,9 @@ export function Footer() {
                 </FooterLink>
               </li>
               <li>
-                <FooterLink href="tel:5050505">
+                <FooterLink href={`tel:+${WHATSAPP_NUMBER}`}>
                   <span className="material-symbols-outlined">call</span>
-                  505-0505
+                  {PHONE_LABEL}
                 </FooterLink>
               </li>
               <li>

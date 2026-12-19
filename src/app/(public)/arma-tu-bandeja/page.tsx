@@ -5,6 +5,7 @@ import type { Product } from "@/types/product";
 export const metadata = {
   title: "Arma tu bandeja — Pollería & Fastfood Corrales",
   description: "Elige tus piezas de pollo, papas, ensalada y bebida y arma tu propia bandeja.",
+  alternates: { canonical: "/arma-tu-bandeja" },
 };
 
 export default async function Page() {

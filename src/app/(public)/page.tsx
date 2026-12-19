@@ -13,6 +13,7 @@ import { getProducts } from "@/lib/api/products";
 import { getHomeSavingsSettings } from "@/lib/api/settings";
 import { getSlides } from "@/lib/api/slider";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { GEO, MAPS_URL, WHATSAPP_NUMBER } from "@/lib/site";
 
 // Solo datos verificados. Falta agregar address, telephone y openingHours
 // cuando el negocio confirme los reales (los del footer son de ejemplo).
@@ -42,7 +43,23 @@ const RESTAURANT_JSON_LD = {
   acceptsReservations: true,
   hasMenu: `${SITE_URL}/menu`,
   areaServed: "Cusco, Perú",
-  address: { "@type": "PostalAddress", addressLocality: "Cusco", addressCountry: "PE" },
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Pedro Vilca Apaza",
+    addressLocality: "Cusco",
+    postalCode: "08002",
+    addressCountry: "PE",
+  },
+  telephone: `+${WHATSAPP_NUMBER}`,
+  geo: { "@type": "GeoCoordinates", ...GEO },
+  hasMap: MAPS_URL,
+  priceRange: "S/ 1-40",
+  openingHoursSpecification: {
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    opens: "13:00",
+    closes: "22:00",
+  },
 };
 
 export default function Home() {
