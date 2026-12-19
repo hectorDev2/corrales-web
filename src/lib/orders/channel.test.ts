@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { countByChannel, orderChannel, orderOrigin } from "./channel";
 
 describe("sales channel", () => {
-  it("puts table and pickup orders in Ventas and delivery orders in Delivery", () => {
-    expect(orderChannel({ delivery_type: "dine_in", table_label: "4" })).toBe("ventas");
-    expect(orderChannel({ delivery_type: "pickup", table_label: null })).toBe("ventas");
+  it("separates table, pickup and delivery orders", () => {
+    expect(orderChannel({ delivery_type: "dine_in", table_label: "4" })).toBe("mesa");
+    expect(orderChannel({ delivery_type: "pickup", table_label: null })).toBe("llevar");
     expect(orderChannel({ delivery_type: "delivery", table_label: null })).toBe("delivery");
   });
 
@@ -22,6 +22,6 @@ describe("sales channel", () => {
         { delivery_type: "pickup", table_label: null },
         { delivery_type: "delivery", table_label: null },
       ]),
-    ).toEqual({ ventas: 2, delivery: 1 });
+    ).toEqual({ mesa: 1, llevar: 1, delivery: 1 });
   });
 });

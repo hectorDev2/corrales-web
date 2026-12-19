@@ -16,8 +16,21 @@ function emoji(text: string) {
   return el;
 }
 
-/** Repartidor (🛵), destino (🏠) y la ruta por calles entre ambos. */
-export function RouteMap({ driver, destination }: { driver: LatLng; destination: LatLng | null }) {
+/**
+ * Repartidor (🛵) y destino (🏠). Sin `trail` dibuja la ruta sugerida por calles;
+ * con `trail` dibuja el recorrido real registrado.
+ */
+export function RouteMap({
+  driver,
+  destination,
+  trail,
+  showDriver = true,
+}: {
+  driver: LatLng;
+  destination: LatLng | null;
+  trail?: LatLng[];
+  showDriver?: boolean;
+}) {
   const el = useRef<HTMLDivElement>(null);
   const view = useRef<{ map: Map; rider: Marker } | null>(null);
   const start = useRef(driver);
@@ -77,7 +90,16 @@ export function RouteMap({ driver, destination }: { driver: LatLng; destination:
     const current = view.current;
     if (!ready || !current) return;
     current.rider.setLngLat([lng, lat]);
+    current.rider.getElement().style.display = showDriver ? "" : "none";
     if (!current.map.getBounds()?.contains([lng, lat])) current.map.panTo([lng, lat]);
+    if (trail) {
+      current.map.getSource<GeoJSONSource>("route")?.setData({
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: trail.map((p) => [p.lng, p.lat]) },
+      });
+      return;
+    }
     if (toLat === undefined || toLng === undefined) return;
 
     const abort = new AbortController();
@@ -97,7 +119,7 @@ export function RouteMap({ driver, destination }: { driver: LatLng; destination:
       // Sin ruta quedan los dos marcadores; se reintenta con la siguiente posición.
       .catch(() => {});
     return () => abort.abort();
-  }, [ready, lat, lng, toLat, toLng]);
+  }, [ready, lat, lng, toLat, toLng, trail, showDriver]);
 
   if (!TOKEN) return null;
 

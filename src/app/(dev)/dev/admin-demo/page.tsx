@@ -90,7 +90,7 @@ export default async function AdminDemoPage({
   return (
     <AdminDemo
       view={v === "mesas" ? "mesas" : "pedidos"}
-      initialChannel={canal === "delivery" ? "delivery" : "ventas"}
+      initialChannel={canal === "delivery" || canal === "llevar" ? canal : "mesa"}
       {...data}
     />
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -55,13 +56,13 @@ const PAYMENT_LABEL: Record<string, string> = {
   pos: "Tarjeta (POS)",
 };
 
-export function AdminOrderHistoryPage() {
+export function AdminOrderHistoryPage({ scope = "local" }: { scope?: "local" | "delivery" }) {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState(() => ({ from: addDaysISO(todayISO(), -6), to: todayISO() }));
   const { from, to } = range;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [channel, setChannel] = useState<SalesChannel>("ventas");
+  const [channel, setChannel] = useState<SalesChannel>(scope === "delivery" ? "delivery" : "mesa");
 
   const fetchHistory = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -105,7 +106,7 @@ export function AdminOrderHistoryPage() {
   return (
     <div className={PAGE_CONTAINER}>
       <PageHeader
-        eyebrow="Operación"
+        eyebrow={scope === "delivery" ? "Delivery" : "Local"}
         title="Historial"
         help="Consulta los pedidos ya terminados. Elige las fechas para ver otro periodo."
         actions={
@@ -126,12 +127,15 @@ export function AdminOrderHistoryPage() {
         }
       />
 
-      <ChannelTabs
-        value={channel}
-        onChange={setChannel}
-        counts={countByChannel(orders)}
-        extra={{ ventas: channelRevenue("ventas"), delivery: channelRevenue("delivery") }}
-      />
+      {scope === "local" && (
+        <ChannelTabs
+          value={channel}
+          onChange={setChannel}
+          counts={countByChannel(orders)}
+          extra={{ mesa: channelRevenue("mesa"), llevar: channelRevenue("llevar") }}
+          only={["mesa", "llevar"]}
+        />
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-2 md:gap-4">
@@ -218,6 +222,11 @@ function HistoryOrderCard({ order }: { order: AdminOrder }) {
 
   return (
     <div className="bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden">
+      {order.delivery_type === "delivery" && (
+        <Link href={`/admin/delivery/${order.id}`} className="text-primary block px-4 pt-3 text-xs font-bold uppercase hover:underline">
+          Ver detalle y mapa →
+        </Link>
+      )}
       <div className="p-4 flex justify-between items-start">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">

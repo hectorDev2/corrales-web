@@ -148,11 +148,19 @@ export type Database = {
         Update: { order_id?: string; lat?: number; lng?: number; updated_at?: string }
         Relationships: []
       }
+      delivery_route_points: {
+        Row: { id: number; order_id: string; lat: number; lng: number; recorded_at: string }
+        Insert: { order_id: string; lat: number; lng: number; recorded_at?: string }
+        Update: { order_id?: string; lat?: number; lng?: number; recorded_at?: string }
+        Relationships: []
+      }
       orders: {
         Row: {
           assigned_to: string | null
           cash_tendered: number | null
           created_at: string
+          delivered_at: string | null
+          dispatched_at: string | null
           customer_address: string | null
           customer_business_name: string | null
           customer_doc_number: string | null
@@ -175,6 +183,8 @@ export type Database = {
           assigned_to?: string | null
           cash_tendered?: number | null
           created_at?: string
+          delivered_at?: string | null
+          dispatched_at?: string | null
           customer_address?: string | null
           customer_business_name?: string | null
           customer_doc_number?: string | null
@@ -197,6 +207,8 @@ export type Database = {
           assigned_to?: string | null
           cash_tendered?: number | null
           created_at?: string
+          delivered_at?: string | null
+          dispatched_at?: string | null
           customer_address?: string | null
           customer_business_name?: string | null
           customer_doc_number?: string | null
