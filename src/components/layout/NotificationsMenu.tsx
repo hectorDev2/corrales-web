@@ -83,8 +83,10 @@ export function NotificationsMenu({
                     onClick={() => setOpen(false)}
                     className="flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-black/5 active:bg-black/10"
                   >
-                    <span className="material-symbols-outlined bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full text-xl">
-                      {item.icon}
+                    <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+                      <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                        {item.icon}
+                      </span>
                     </span>
                     <span className="min-w-0">
                       <span className="block text-sm font-bold">{item.title}</span>

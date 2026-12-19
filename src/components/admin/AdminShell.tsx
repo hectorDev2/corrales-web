@@ -67,7 +67,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const primaryActive = MOBILE_PRIMARY.some((i) => isNavActive(pathname, i.href));
 
   return (
-    <div className="bg-surface min-h-dvh">
+    <div className="bg-surface-container-highest min-h-dvh">
       {/* Barra lateral (escritorio) */}
       <aside className="border-outline-variant/30 fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r bg-white lg:flex">
         <div className="px-5 py-5">
