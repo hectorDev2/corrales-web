@@ -61,11 +61,14 @@ export async function takeOrder(orderId: string, userId: string): Promise<void> 
   if (error) throw error;
 }
 
-export async function markDelivered(orderId: string): Promise<void> {
-  const { error } = await supabase
-    .from("orders")
-    .update({ status: "entregado" })
-    .eq("id", orderId);
+/** Cierra la entrega solo si el código que dicta el cliente es el correcto. */
+export async function markDelivered(orderId: string, code: string): Promise<void> {
+  const { data, error } = await supabase.rpc("confirm_delivery", {
+    p_order_id: orderId,
+    p_code: code,
+  });
 
-  if (error) throw error;
+  if (error) throw new Error("No se pudo actualizar el pedido.");
+  if (data === "locked") throw new Error("Demasiados intentos. Llama al administrador.");
+  if (data !== "ok") throw new Error("Código incorrecto. Pídeselo otra vez al cliente.");
 }

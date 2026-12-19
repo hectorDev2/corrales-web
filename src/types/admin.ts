@@ -27,6 +27,9 @@ export interface AdminOrder {
   customer_address: string | null;
   customer_notes: string | null;
   customer_location_url: string | null;
+  customer_doc_type?: string | null;
+  customer_doc_number?: string | null;
+  customer_business_name?: string | null;
   payment_method: "yape" | "cash" | "culqi" | "pos";
   total: number;
   assigned_to: string | null;

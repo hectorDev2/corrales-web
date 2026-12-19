@@ -136,12 +136,27 @@ export type Database = {
           },
         ]
       }
+      delivery_codes: {
+        Row: { order_id: string; code: string; attempts: number }
+        Insert: { order_id: string; code?: string; attempts?: number }
+        Update: { order_id?: string; code?: string; attempts?: number }
+        Relationships: []
+      }
+      delivery_locations: {
+        Row: { order_id: string; lat: number; lng: number; updated_at: string }
+        Insert: { order_id: string; lat: number; lng: number; updated_at?: string }
+        Update: { order_id?: string; lat?: number; lng?: number; updated_at?: string }
+        Relationships: []
+      }
       orders: {
         Row: {
           assigned_to: string | null
           cash_tendered: number | null
           created_at: string
           customer_address: string | null
+          customer_business_name: string | null
+          customer_doc_number: string | null
+          customer_doc_type: string | null
           customer_location_url: string | null
           customer_name: string
           customer_notes: string | null
@@ -161,6 +176,9 @@ export type Database = {
           cash_tendered?: number | null
           created_at?: string
           customer_address?: string | null
+          customer_business_name?: string | null
+          customer_doc_number?: string | null
+          customer_doc_type?: string | null
           customer_location_url?: string | null
           customer_name: string
           customer_notes?: string | null
@@ -180,6 +198,9 @@ export type Database = {
           cash_tendered?: number | null
           created_at?: string
           customer_address?: string | null
+          customer_business_name?: string | null
+          customer_doc_number?: string | null
+          customer_doc_type?: string | null
           customer_location_url?: string | null
           customer_name?: string
           customer_notes?: string | null
@@ -765,6 +786,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      confirm_delivery: {
+        Args: { p_order_id: string; p_code: string }
+        Returns: string
+      }
       create_order: {
         Args: {
           p_customer_address: string

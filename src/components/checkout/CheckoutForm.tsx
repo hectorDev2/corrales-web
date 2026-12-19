@@ -7,11 +7,12 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { type StoredLocation, useGeolocation } from "@/hooks/useGeolocation";
-import { createOrder } from "@/lib/api/orders";
 import { useCartStore } from "@/store/cart";
+import { useLastOrder } from "@/store/last-order";
 
 import { type CheckoutFormData, checkoutSchema } from "./checkoutSchema";
 import { openCulqiModal } from "./culqiCheckout";
+import { LocationPicker } from "./LocationPicker";
 import { MapboxAutocomplete, reverseGeocode } from "./MapboxAutocomplete";
 import { OrderConfirmation } from "./OrderConfirmation";
 import { OrderSummary } from "./OrderSummary";
@@ -50,9 +51,14 @@ export function CheckoutForm() {
     orderNumber: number;
     paid: boolean;
     pickup: boolean;
+    orderId: string;
   } | null>(null);
+  const saveLastOrder = useLastOrder((s) => s.save);
   const [needsHouseNumber, setNeedsHouseNumber] = useState(false);
   const [baseAddress, setBaseAddress] = useState("");
+
+  // El mismo punto que se guarda con el pedido.
+  const point = mapboxCoords ?? location;
 
   async function handleLocation() {
     if (!navigator.geolocation) {
@@ -88,11 +94,23 @@ export function CheckoutForm() {
     formState: { errors, isSubmitting },
   } = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: { deliveryType: "delivery" },
+    defaultValues: { deliveryType: "delivery", receiptType: "nota" },
   });
 
   const deliveryType = useWatch({ control, name: "deliveryType" });
   const addressValue = useWatch({ control, name: "address" });
+  const receiptType = useWatch({ control, name: "receiptType" });
+
+  function orderItems() {
+    return items.map((item) => ({
+      product_id: item.product.id,
+      variant_id: item.variant.id,
+      quantity: item.quantity,
+      selected_options: Object.values(item.selectedOptions).flatMap((options) =>
+        options.map((option) => ({ option_id: option.optionId, quantity: option.quantity })),
+      ),
+    }));
+  }
 
   async function onSubmit(data: CheckoutFormData) {
     if (!storeOpen) {
@@ -101,9 +119,8 @@ export function CheckoutForm() {
     }
     const amountInCents = Math.round(total() * 100);
 
-    const coords = mapboxCoords ?? location;
-    const locationUrl = coords
-      ? `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lng}`
+    const locationUrl = point
+      ? `https://www.openstreetmap.org/?mlat=${point.lat}&mlon=${point.lng}`
       : undefined;
 
     openCulqiModal(
@@ -123,17 +140,10 @@ export function CheckoutForm() {
               customerAddress: data.address,
               customerNotes: data.notes,
               customerLocationUrl: locationUrl,
-              items: items.map((item) => ({
-                product_id: item.product.id,
-                variant_id: item.variant.id,
-                quantity: item.quantity,
-                selected_options: Object.values(item.selectedOptions).flatMap((options) =>
-                  options.map((option) => ({
-                    option_id: option.optionId,
-                    quantity: option.quantity,
-                  })),
-                ),
-              })),
+              receiptType: data.receiptType,
+              docNumber: data.docNumber,
+              businessName: data.businessName,
+              items: orderItems(),
             }),
           });
 
@@ -142,10 +152,14 @@ export function CheckoutForm() {
             throw new Error(err.error ?? "Pago rechazado.");
           }
 
-          const { orderNumber } = (await res.json()) as { orderNumber: number };
+          const { orderNumber, orderId } = (await res.json()) as {
+            orderNumber: number;
+            orderId: string;
+          };
+          saveLastOrder(orderId);
 
           clearCart();
-          setConfirmed({ orderNumber, paid: true, pickup: data.deliveryType === "pickup" });
+          setConfirmed({ orderNumber, orderId, paid: true, pickup: data.deliveryType === "pickup" });
           window.scrollTo({ top: 0 });
         } catch (err) {
           toast.error(err instanceof Error ? err.message : "No pudimos procesar el pago.");
@@ -162,25 +176,33 @@ export function CheckoutForm() {
       toast.error("La tienda está cerrada. El horario es desde 11:00 AM hasta 10:00 PM.");
       return;
     }
-    const coords = mapboxCoords ?? location;
-    const locationUrl = coords
-      ? `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lng}`
+    const locationUrl = point
+      ? `https://www.openstreetmap.org/?mlat=${point.lat}&mlon=${point.lng}`
       : undefined;
     setIsPaying(true);
     try {
-      const orderNumber = await createOrder({
-        customerName: data.name,
-        customerPhone: data.phone,
-        deliveryType: data.deliveryType,
-        customerAddress: data.address,
-        customerNotes: data.notes,
-        customerLocationUrl: locationUrl,
-        paymentMethod: "cash",
-        items,
-        total: total(),
+      const res = await fetch("/api/pedido", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deliveryType: data.deliveryType,
+          customerName: data.name,
+          customerPhone: data.phone,
+          customerAddress: data.address,
+          customerNotes: data.notes,
+          customerLocationUrl: locationUrl,
+          receiptType: data.receiptType,
+          docNumber: data.docNumber,
+          businessName: data.businessName,
+          items: orderItems(),
+        }),
       });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error ?? "No pudimos crear el pedido.");
+      const { orderNumber, orderId } = result as { orderNumber: number; orderId: string };
+      saveLastOrder(orderId);
       clearCart();
-      setConfirmed({ orderNumber, paid: false, pickup: data.deliveryType === "pickup" });
+      setConfirmed({ orderNumber, orderId, paid: false, pickup: data.deliveryType === "pickup" });
       window.scrollTo({ top: 0 });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No pudimos crear el pedido.");
@@ -204,10 +226,13 @@ export function CheckoutForm() {
     const nextStep = (activeStep + 1) as CheckoutStep;
     setActiveStep(nextStep);
     setHighestStepReached((current) => Math.max(current, nextStep) as CheckoutStep);
+    window.scrollTo({ top: 0 });
   }
 
   function goToStep(step: CheckoutStep) {
-    if (step <= highestStepReached) setActiveStep(step);
+    if (step > highestStepReached) return;
+    setActiveStep(step);
+    window.scrollTo({ top: 0 });
   }
 
   if (confirmed) {
@@ -217,9 +242,11 @@ export function CheckoutForm() {
         message={
           (confirmed.pickup
             ? "Ya lo estamos preparando. Te avisaremos cuando esté listo para recoger."
-            : "Ya lo estamos preparando y te lo llevaremos a tu dirección.") +
+            : "Ya lo estamos preparando y te lo llevaremos a tu dirección. Tu código de entrega está en el estado del pedido.") +
           (confirmed.paid ? "" : " Pagas al recibirlo.")
         }
+        primaryHref={`/pedido/${confirmed.orderId}`}
+        primaryLabel="Ver estado de mi pedido"
         actionHref="/"
         actionLabel="Volver al inicio"
       />
@@ -473,7 +500,7 @@ export function CheckoutForm() {
                         </span>
                       </button>
 
-                      {location && (
+                      {point && (
                         <p className="text-on-surface-variant ml-1 flex items-center gap-1 text-xs">
                           <span
                             className="material-symbols-outlined text-sm"
@@ -483,10 +510,14 @@ export function CheckoutForm() {
                           >
                             pin_drop
                           </span>
-                          Coordenadas: {location.lat.toFixed(6)}, {location.lng.toFixed(6)}
+                          Coordenadas: {point.lat.toFixed(6)}, {point.lng.toFixed(6)}
                         </p>
                       )}
                     </div>
+                  )}
+
+                  {deliveryType === "delivery" && point && (
+                    <LocationPicker point={point} onChange={setMapboxCoords} />
                   )}
 
                   {/* Notes */}
@@ -505,10 +536,76 @@ export function CheckoutForm() {
               )}
 
               {activeStep === 3 && (
-                <p className="text-on-surface-variant leading-relaxed">
-                  Revisa el resumen de tu pedido y elige una forma de pago segura para confirmar la
-                  compra.
-                </p>
+                <div className="space-y-5">
+                  <fieldset className="space-y-3">
+                    <legend className="text-on-surface-variant ml-1 block text-xs font-bold tracking-widest uppercase">Tipo de comprobante</legend>
+                    <div className="bg-surface-container-highest flex rounded-2xl p-1">
+                      {(
+                        [
+                          ["nota", "Nota de venta"],
+                          ["boleta", "Boleta"],
+                          ["factura", "Factura"],
+                        ] as const
+                      ).map(([type, label]) => (
+                        <label key={type} className="flex-1 cursor-pointer">
+                          <input
+                            {...register("receiptType")}
+                            type="radio"
+                            value={type}
+                            className="peer sr-only"
+                          />
+                          <span className="text-on-surface-variant peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-primary block rounded-xl px-2 py-3 text-center text-sm font-bold transition-all peer-focus-visible:outline-2">
+                            {label}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  {receiptType === "nota" ? (
+                    <p className="text-on-surface-variant text-sm">
+                      Saldrá a tu nombre. No necesitas documento.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <label htmlFor="docNumber" className="text-on-surface-variant ml-1 block text-xs font-bold tracking-widest uppercase">
+                        {receiptType === "factura" ? "RUC" : "DNI"}
+                      </label>
+                      <input
+                        id="docNumber"
+                        {...register("docNumber")}
+                        inputMode="numeric"
+                        maxLength={receiptType === "factura" ? 11 : 8}
+                        className="bg-surface-container-high focus:ring-primary/20 placeholder:text-outline text-on-surface w-full rounded-xl border-none px-4 py-4 transition-all focus:ring-2 focus:outline-none"
+                      />
+                      {errors.docNumber && (
+                        <p className="text-error ml-1 text-xs">{errors.docNumber.message}</p>
+                      )}
+                    </div>
+                  )}
+
+                  {receiptType === "factura" && (
+                    <div className="space-y-1.5">
+                      <label htmlFor="businessName" className="text-on-surface-variant ml-1 block text-xs font-bold tracking-widest uppercase">
+                        Razón social
+                      </label>
+                      <input
+                        id="businessName"
+                        {...register("businessName")}
+                        className="bg-surface-container-high focus:ring-primary/20 placeholder:text-outline text-on-surface w-full rounded-xl border-none px-4 py-4 transition-all focus:ring-2 focus:outline-none"
+                      />
+                      {errors.businessName && (
+                        <p className="text-error ml-1 text-xs">{errors.businessName.message}</p>
+                      )}
+                    </div>
+                  )}
+
+                  <p className="text-on-surface-variant text-sm">
+                    {receiptType === "nota"
+                      ? "Precios con IGV incluido."
+                      : `IGV (18%) incluido en el total: S/ ${(total() - total() / 1.18).toFixed(2)}`}
+                  </p>
+                </div>
               )}
             </div>
           </section>
@@ -516,7 +613,7 @@ export function CheckoutForm() {
           {/* ── Right: Order summary + payment ───────────── */}
           <aside className="space-y-6 md:sticky md:top-24">
             <OrderSummary />
-            <UpsellSection />
+            {activeStep < 3 && <UpsellSection />}
 
             <div className="shadow-card space-y-4 rounded-3xl bg-white p-6">
               {activeStep < 3 && (
@@ -537,7 +634,7 @@ export function CheckoutForm() {
                   {/* Submit */}
                   <button
                     type="submit"
-                    disabled={isLoading}
+                    disabled={isLoading || items.length === 0}
                     className="bg-primary text-on-primary shadow-primary/30 flex w-full items-center justify-center gap-3 rounded-2xl py-5 text-lg font-black tracking-tight shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:scale-100 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isLoading ? (
@@ -570,7 +667,7 @@ export function CheckoutForm() {
                   {/* Demo button */}
                   <button
                     type="button"
-                    disabled={isLoading}
+                    disabled={isLoading || items.length === 0}
                     onClick={handleSubmit(onDemoSubmit)}
                     className="border-outline-variant text-on-surface-variant hover:border-outline hover:text-on-surface flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed py-4 text-sm font-bold tracking-tight transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
                   >

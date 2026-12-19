@@ -36,6 +36,14 @@ const MESSAGE: Record<TableOrderStatus["status"], string> = {
   cancelado: "Este pedido fue cancelado. Si tienes dudas, pregunta al mozo.",
 };
 
+export interface OrderFlow {
+  steps: readonly { key: string; label: string; icon: string }[];
+  index: Record<TableOrderStatus["status"], number>;
+  message: Record<TableOrderStatus["status"], string>;
+}
+
+const TABLE_FLOW: OrderFlow = { steps: STEPS, index: STEP_INDEX, message: MESSAGE };
+
 /** Estado en vivo de los pedidos hechos desde la mesa (se consulta cada 10 s). */
 export function TableOrdersStatus() {
   const mounted = useSyncExternalStore(
@@ -146,8 +154,14 @@ export function TableOrdersStatus() {
   );
 }
 
-function OrderStatusCard({ order }: { order: TableOrderStatus }) {
-  const step = STEP_INDEX[order.status];
+export function OrderStatusCard({
+  order,
+  flow = TABLE_FLOW,
+}: {
+  order: TableOrderStatus;
+  flow?: OrderFlow;
+}) {
+  const step = flow.index[order.status];
   const cancelled = order.status === "cancelado";
   const time = new Date(order.created_at).toLocaleTimeString("es-PE", {
     hour: "2-digit",
@@ -164,12 +178,12 @@ function OrderStatusCard({ order }: { order: TableOrderStatus }) {
       </div>
 
       <p className={`mt-1 font-bold ${cancelled ? "text-error" : "text-on-surface"}`}>
-        {MESSAGE[order.status]}
+        {flow.message[order.status]}
       </p>
 
       {!cancelled && (
         <ol className="mt-4 grid grid-cols-4 gap-1" aria-label="Avance del pedido">
-          {STEPS.map((s, i) => {
+          {flow.steps.map((s, i) => {
             const done = i <= step;
             return (
               <li key={s.key} className="flex flex-col items-center gap-1 text-center">

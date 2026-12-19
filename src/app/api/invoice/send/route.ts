@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
       .from("orders")
       .select(`
         id, order_number, total,
-        customer_name,
+        customer_name, delivery_type,
         order_items ( product_name, quantity, unit_price )
       `)
       .eq("id", orderId)
@@ -79,6 +79,10 @@ export async function POST(req: NextRequest) {
       quantity: i.quantity,
       unitPrice: Number(i.unit_price),
     }));
+    if (order.delivery_type === "delivery") {
+      const fee = Number(order.total) - items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+      if (fee > 0.005) items.push({ name: "Delivery", quantity: 1, unitPrice: Math.round(fee * 100) / 100 });
+    }
 
     const denominacion = docType === "ruc" ? (businessName ?? order.customer_name) : order.customer_name;
 

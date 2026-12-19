@@ -50,10 +50,11 @@ function buildPayload(params: BuildPayloadParams) {
   let sumTotal = 0;
 
   const nubefactItems: NubefactItem[] = params.items.map((item, i) => {
-    const valorUnitario = Math.round((item.unitPrice / (1 + igvRate)) * 100) / 100;
-    const subtotal = Math.round((valorUnitario * item.quantity) * 100) / 100;
-    const igv = Math.round((subtotal * igvRate) * 100) / 100;
-    const total = Math.round((subtotal + igv) * 100) / 100;
+    // El precio ya incluye IGV: se parte del total cobrado para que no se desvíe por redondeo.
+    const valorUnitario = Number((item.unitPrice / (1 + igvRate)).toFixed(10));
+    const total = Math.round(item.unitPrice * item.quantity * 100) / 100;
+    const subtotal = Math.round((total / (1 + igvRate)) * 100) / 100;
+    const igv = Math.round((total - subtotal) * 100) / 100;
 
     sumSubtotal += subtotal;
     sumIgv += igv;
