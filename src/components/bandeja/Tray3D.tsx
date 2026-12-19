@@ -1,9 +1,13 @@
 "use client";
 
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type ElementRef, type RefObject } from "react";
 import * as THREE from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 
 import { PLATES, getTrayItem, type Plate } from "./catalog";
 import { Food3D } from "./foods3d";
@@ -87,9 +91,9 @@ function TrayBody() {
     const c = document.createElement("canvas");
     c.width = c.height = 512;
     const g = c.getContext("2d")!;
-    g.fillStyle = "#fff4e0";
+    g.fillStyle = "#c99f6d";
     g.fillRect(0, 0, 512, 512);
-    g.strokeStyle = "rgba(180,140,90,0.22)";
+    g.strokeStyle = "rgba(110,70,35,0.22)";
     g.lineWidth = 2;
     for (let i = -512; i < 1024; i += 22) {
       g.beginPath();
@@ -97,7 +101,7 @@ function TrayBody() {
       g.lineTo(i + 512, 512);
       g.stroke();
     }
-    g.fillStyle = "rgba(228,0,43,0.10)";
+    g.fillStyle = "rgba(150,20,30,0.14)";
     for (let y = 0; y < 512; y += 128) for (let x = 0; x < 512; x += 128) g.fillRect(x, y, 64, 64);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -267,6 +271,43 @@ function Piece({ piece }: { piece: PlacedPiece }) {
   );
 }
 
+// ─── Oclusión ambiental ───────────────────────────────────────────────────────
+/** Oscurece huecos y contactos: es lo que "asienta" la comida sobre el plato. */
+function AmbientOcclusion() {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const { width, height } = useThree((s) => s.size);
+  const dpr = useThree((s) => s.viewport.dpr);
+
+  const fx = useMemo(() => {
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const composer = new EffectComposer(gl, target);
+    const ao = new GTAOPass(scene, camera);
+    ao.updateGtaoMaterial({ radius: 0.22, thickness: 0.5, scale: 1.4 });
+    const passes = [new RenderPass(scene, camera), ao, new OutputPass()];
+    passes.forEach((p) => composer.addPass(p));
+    return { composer, passes };
+  }, [gl, scene, camera]);
+
+  useEffect(() => {
+    fx.composer.setPixelRatio(dpr);
+    fx.composer.setSize(width, height);
+  }, [fx, width, height, dpr]);
+
+  useEffect(
+    () => () => {
+      fx.passes.forEach((p) => p.dispose());
+      fx.composer.dispose();
+    },
+    [fx],
+  );
+
+  // Prioridad 1: este render reemplaza al automático de r3f.
+  useFrame(() => fx.composer.render(), 1);
+  return null;
+}
+
 // ─── Escena ───────────────────────────────────────────────────────────────────
 function Scene({ placed, dropAt }: { placed: PlacedPiece[]; dropAt: RefObject<number> }) {
   const tray = useRef<THREE.Group>(null);
@@ -290,10 +331,10 @@ function Scene({ placed, dropAt }: { placed: PlacedPiece[]; dropAt: RefObject<nu
 
   return (
     <>
-      <hemisphereLight args={["#fff0dc", "#a9794a", 0.6]} />
+      <hemisphereLight args={["#fff0dc", "#7a5232", 0.35]} />
       <directionalLight
         position={[3, 6.5, 3.5]}
-        intensity={2.2}
+        intensity={1.9}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-4}
@@ -304,14 +345,15 @@ function Scene({ placed, dropAt }: { placed: PlacedPiece[]; dropAt: RefObject<nu
         shadow-normalBias={0.02}
       />
       <Environment resolution={256}>
-        <Lightformer form="rect" intensity={2.4} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[9, 9, 1]} />
-        <Lightformer form="rect" intensity={1.4} position={[-5, 2, 2]} rotation-y={Math.PI / 2} scale={[5, 4, 1]} />
-        <Lightformer form="rect" intensity={1} position={[5, 1.5, -2]} rotation-y={-Math.PI / 2} scale={[5, 4, 1]} />
+        <Lightformer form="rect" intensity={1.1} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[9, 9, 1]} />
+        <Lightformer form="rect" intensity={0.7} position={[-5, 2, 2]} rotation-y={Math.PI / 2} scale={[5, 4, 1]} />
+        <Lightformer form="rect" intensity={0.5} position={[5, 1.5, -2]} rotation-y={-Math.PI / 2} scale={[5, 4, 1]} />
       </Environment>
 
       <color attach="background" args={["#b98a5c"]} />
       <fog attach="fog" args={["#b98a5c", 11, 24]} />
       <WoodTable />
+      <AmbientOcclusion />
 
       <group ref={tray}>
         <TrayBody />
@@ -359,7 +401,7 @@ export default function Tray3D({
   return (
     <Canvas
       shadows="percentage"
-      dpr={[1, 2]}
+      dpr={[1.5, 2]}
       camera={{ position: [0, 4.4, 4.9], fov: 36 }}
       gl={{ antialias: true }}
       style={{ touchAction: "none" }}
