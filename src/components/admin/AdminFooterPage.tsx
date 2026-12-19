@@ -182,6 +182,9 @@ export function AdminFooterPage({ initial }: Props) {
         <h2 className="text-sm font-black uppercase tracking-widest text-on-surface">
           Redes Sociales
         </h2>
+        <p className="text-sm text-on-surface-variant">
+          Solo se muestran en la web las redes que tengan enlace.
+        </p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-1.5">
             <label className="text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1">
@@ -226,6 +229,36 @@ export function AdminFooterPage({ initial }: Props) {
                 }))
               }
               placeholder="https://tiktok.com/..."
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1">
+              YouTube URL
+            </label>
+            <Input
+              value={footer.social.youtube ?? ""}
+              onChange={(v) =>
+                setFooter((p) => ({
+                  ...p,
+                  social: { ...p.social, youtube: v },
+                }))
+              }
+              placeholder="https://youtube.com/..."
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1">
+              X URL
+            </label>
+            <Input
+              value={footer.social.x ?? ""}
+              onChange={(v) =>
+                setFooter((p) => ({
+                  ...p,
+                  social: { ...p.social, x: v },
+                }))
+              }
+              placeholder="https://x.com/..."
             />
           </div>
         </div>

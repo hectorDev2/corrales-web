@@ -97,7 +97,7 @@ export function BottomNav() {
         <Link
           href="/"
           className={`flex flex-col items-center gap-0.5 pt-1.5 flex-1 min-w-0 transition-colors ${
-            pathname === "/" ? "text-primary" : "text-gray-400"
+            pathname === "/" ? "text-primary" : "text-gray-500"
           }`}
         >
           <HomeIcon />
@@ -107,7 +107,7 @@ export function BottomNav() {
         <Link
           href="/promociones"
           className={`flex flex-col items-center gap-0.5 pt-1.5 flex-1 min-w-0 transition-colors ${
-            pathname === "/promociones" ? "text-primary" : "text-gray-400"
+            pathname === "/promociones" ? "text-primary" : "text-gray-500"
           }`}
         >
           <PercentIcon />
@@ -131,7 +131,7 @@ export function BottomNav() {
         <Link
           href="/login"
           className={`flex flex-col items-center gap-0.5 pt-1.5 flex-1 min-w-0 transition-colors ${
-            pathname === "/login" ? "text-primary" : "text-gray-400"
+            pathname === "/login" ? "text-primary" : "text-gray-500"
           }`}
         >
           <UserIcon />
@@ -141,7 +141,7 @@ export function BottomNav() {
         <div className="flex-1 min-w-0">
           <NotificationsMenu
             data-tour="mobile-notifications-button"
-            buttonClassName="flex w-full flex-col items-center gap-0.5 pt-1.5 text-gray-400 transition-colors"
+            buttonClassName="flex w-full flex-col items-center gap-0.5 pt-1.5 text-gray-500 transition-colors"
           >
             <BellIcon />
             <span className="text-[10px] font-semibold leading-tight">Avisos</span>

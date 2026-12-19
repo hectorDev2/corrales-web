@@ -202,6 +202,8 @@ export interface FooterSocial {
   facebook: string;
   instagram: string;
   tiktok: string;
+  youtube?: string;
+  x?: string;
 }
 
 export interface FooterSettings {

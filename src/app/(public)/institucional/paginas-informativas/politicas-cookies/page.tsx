@@ -15,7 +15,7 @@ export default function Page() {
       currentPath="/institucional/paginas-informativas/politicas-cookies"
     >
       <p>
-        Usamos cookies y tecnologías similares para mantener el sitio funcionando, recordar algunas
+        Usamos cookies y almacenamiento del navegador para mantener el sitio funcionando, recordar algunas
         preferencias y entender cómo se utiliza nuestra web.
       </p>
       <section className="space-y-3">
@@ -26,10 +26,10 @@ export default function Page() {
         </p>
       </section>
       <section className="space-y-3">
-        <h2 className="text-on-surface text-xl font-black">Cookies analíticas</h2>
+        <h2 className="text-on-surface text-xl font-black">Medición de visitas</h2>
         <p>
-          Nos ayudan a conocer qué secciones son más útiles y a detectar oportunidades de mejora.
-          Puedes gestionar tus preferencias desde el aviso de cookies cuando esté disponible.
+          Usamos Vercel Analytics para saber qué secciones se visitan. No instala cookies ni te
+          identifica, y los datos se analizan de forma agregada.
         </p>
       </section>
       <section className="space-y-3">
