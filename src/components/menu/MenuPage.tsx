@@ -348,6 +348,7 @@ export function MenuPage({
       />
 
       <main className="mx-auto max-w-7xl px-4 pt-8 pb-14 md:px-8 lg:px-10">
+        {!filterLabel && <h1 className="sr-only">Carta</h1>}
         {filterLabel && <h1 className="text-on-surface-variant mb-4 text-sm">{filterLabel}</h1>}
 
         <div className="mb-7 flex flex-col gap-4 border-b border-[#f0f0f0] pb-5 sm:flex-row sm:items-center sm:justify-between">

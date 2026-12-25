@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
+import { Honeypot } from "@/components/ui/Honeypot";
 
 type SubmissionState = "idle" | "submitting" | "success" | "error";
 
@@ -31,6 +32,7 @@ export function CorporateSalesPage() {
     const formData = new FormData(form);
     const payload = {
       formType: "corporate-sales",
+      website: formData.get("website"),
       name: formData.get("name"),
       lastName: formData.get("lastName"),
       email: formData.get("email"),
@@ -90,6 +92,7 @@ export function CorporateSalesPage() {
         </div>
 
         <form className="space-y-6 p-6 md:p-12" onSubmit={handleSubmit}>
+          <Honeypot />
           <div>
             <h2 className="text-on-surface text-2xl font-black tracking-tight">
               Contacta a nuestro equipo de Ventas Corporativas

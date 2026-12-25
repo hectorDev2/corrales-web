@@ -21,11 +21,6 @@ export function CookieConsent() {
     setVisible(false);
   }
 
-  function reject() {
-    localStorage.setItem(COOKIE_CONSENT_KEY, "false");
-    setVisible(false);
-  }
-
   if (!visible || internal) return null;
 
   return (
@@ -38,9 +33,8 @@ export function CookieConsent() {
               Política de cookies
             </span>
             <p className="text-sm text-[#666666] leading-relaxed">
-              Nos preocupamos por mejorar tu experiencia de compra, por ello usamos cookies
-              funcionales y analíticas. Si sigues navegando las cookies analíticas se aplicarán
-              de forma automática. Conoce más en nuestra política de cookies{" "}
+              Usamos cookies necesarias para que el sitio funcione y medimos las visitas de forma
+              anónima, sin cookies de seguimiento. Conoce más en nuestra política de cookies{" "}
               <a
                 href="/institucional/paginas-informativas/politicas-cookies"
                 target="_blank"
@@ -52,26 +46,12 @@ export function CookieConsent() {
             </p>
           </div>
 
-          {/* Confirm section */}
-          <div className="space-y-3 pt-2">
-            <h2 className="text-sm font-black text-[#111111]">
-              ¿Aceptas el uso de cookies?
-            </h2>
-            <div className="flex gap-3">
-              <button
-                onClick={accept}
-                className="flex-1 h-12 rounded-xl bg-primary text-white text-sm font-bold uppercase tracking-wider hover:bg-primary/90 active:scale-95 transition-all"
-              >
-                Aceptar
-              </button>
-              <button
-                onClick={reject}
-                className="flex-1 h-12 rounded-xl border-2 border-[#e5e5e5] text-[#666666] text-sm font-bold uppercase tracking-wider hover:bg-[#f5f5f5] active:scale-95 transition-all"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
+          <button
+            onClick={accept}
+            className="w-full h-12 rounded-xl bg-primary text-white text-sm font-bold uppercase tracking-wider hover:bg-primary/90 active:scale-95 transition-all"
+          >
+            Entendido
+          </button>
         </div>
       </div>
     </div>

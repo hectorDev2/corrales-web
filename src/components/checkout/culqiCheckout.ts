@@ -2,6 +2,10 @@ import { toast } from "sonner";
 
 import { openSimulatedCulqi } from "./culqiSimulator";
 
+/** En producción solo se ofrece tarjeta si Culqi está configurado; en desarrollo se simula. */
+export const CARD_PAYMENT_ENABLED =
+  Boolean(process.env.NEXT_PUBLIC_CULQI_PUBLIC_KEY) || process.env.NODE_ENV !== "production";
+
 /** Abre la ventana de pago de Culqi; entrega el token de la tarjeta y el correo del cliente. */
 export function openCulqiModal(
   amountInCents: number,

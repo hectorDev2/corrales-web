@@ -8,13 +8,17 @@ interface Props {
   counts: Record<SalesChannel, number>;
   /** Texto extra bajo el contador (p. ej. ingresos del período). */
   extra?: Partial<Record<SalesChannel, string>>;
+  /** Canales a mostrar; por defecto todos. */
+  only?: SalesChannel[];
 }
 
-/** Dos pestañas grandes e independientes: Ventas (local) y Delivery. */
-export function ChannelTabs({ value, onChange, counts, extra }: Props) {
+/** Pestañas grandes e independientes por canal de venta. */
+export function ChannelTabs({ value, onChange, counts, extra, only }: Props) {
+  const channels = only ? CHANNELS.filter((c) => only.includes(c.value)) : CHANNELS;
+
   return (
-    <div role="tablist" aria-label="Canal de venta" className="grid grid-cols-2 gap-3 md:gap-4">
-      {CHANNELS.map((channel) => {
+    <div role="tablist" aria-label="Canal de venta" className={`grid gap-2 md:gap-4 ${channels.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+      {channels.map((channel) => {
         const active = channel.value === value;
         return (
           <button
@@ -23,14 +27,14 @@ export function ChannelTabs({ value, onChange, counts, extra }: Props) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(channel.value)}
-            className={`relative flex flex-col items-start gap-2 rounded-3xl p-4 text-left transition-all active:scale-[0.98] md:flex-row md:items-center md:gap-3 md:p-5 ${
+            className={`relative flex flex-col items-start gap-2 rounded-3xl p-3 text-left transition-all active:scale-[0.98] lg:flex-row lg:items-center lg:gap-3 lg:p-5 ${
               active
                 ? "bg-primary text-on-primary shadow-primary/30 shadow-lg"
                 : "bg-surface-container-lowest text-on-surface shadow-sm hover:bg-surface-container-high"
             }`}
           >
             <span
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl md:h-12 md:w-12 ${
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl lg:h-12 lg:w-12 ${
                 active ? "bg-white/20" : "bg-primary/10 text-primary"
               }`}
               aria-hidden="true"
@@ -43,17 +47,17 @@ export function ChannelTabs({ value, onChange, counts, extra }: Props) {
               </span>
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-lg leading-tight font-black tracking-tight md:text-xl">
+              <span className="block text-sm leading-tight font-black tracking-tight md:text-xl">
                 {channel.label}
               </span>
               <span
-                className={`block text-xs leading-snug ${active ? "text-on-primary/80" : "text-on-surface-variant"}`}
+                className={`hidden text-xs leading-snug md:block ${active ? "text-on-primary/80" : "text-on-surface-variant"}`}
               >
                 {extra?.[channel.value] ?? channel.hint}
               </span>
             </span>
             <span
-              className={`absolute top-4 right-4 rounded-2xl px-3 py-1 text-lg font-black tabular-nums md:static md:shrink-0 ${
+              className={`absolute top-3 right-2 rounded-2xl px-2 py-1 text-sm font-black tabular-nums lg:static lg:shrink-0 lg:px-3 lg:text-lg ${
                 active ? "bg-white/20" : "bg-surface-container-high"
               }`}
               aria-label={`${counts[channel.value]} pedidos`}

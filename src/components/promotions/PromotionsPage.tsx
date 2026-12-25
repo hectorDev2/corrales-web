@@ -111,6 +111,7 @@ export function PromotionsPage({ products, tags, activeTag }: PromotionsPageProp
 
   return (
     <div className="bg-white">
+      {products.length > 0 && <h1 className="sr-only">Promociones</h1>}
       <nav aria-label="Subcategorías de promociones" className="border-b border-[#e9e9e9]">
         <div className="mx-auto flex max-w-7xl scrollbar-none gap-2 overflow-x-auto px-4 py-4 md:px-8 lg:px-10">
           <Link

@@ -70,7 +70,7 @@ describe("Footer", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/public/forms", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: "newsletter", name: "Ana Pérez", email: "ana@example.com" }),
+      body: JSON.stringify({ type: "newsletter", website: "", name: "Ana Pérez", email: "ana@example.com" }),
     });
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Gracias. Te suscribimos correctamente.",

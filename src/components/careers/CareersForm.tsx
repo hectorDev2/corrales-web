@@ -2,6 +2,8 @@
 
 import { FormEvent, ChangeEvent, useState } from "react";
 
+import { Honeypot } from "@/components/ui/Honeypot";
+
 const MAX_RESUME_SIZE = 5 * 1024 * 1024;
 
 type SubmissionState = "idle" | "submitting" | "success" | "error";
@@ -91,6 +93,7 @@ export function CareersForm() {
       <div className="from-primary/5 pointer-events-none absolute inset-0 bg-gradient-to-br via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 
       <form className="relative flex flex-col gap-8" onSubmit={handleSubmit} noValidate={false}>
+        <Honeypot />
         <div className="space-y-2">
           <h2 className="text-on-surface flex items-center gap-2 text-2xl font-bold">
             <span
@@ -135,13 +138,17 @@ export function CareersForm() {
           </div>
           <div className="flex flex-col gap-2 md:col-span-2">
             <label htmlFor="phone" className="text-on-surface text-sm font-bold">
-              Teléfono (opcional)
+              Teléfono
             </label>
             <input
               type="tel"
               id="phone"
               name="phone"
               placeholder="Ej. +51 987 654 321"
+              required
+              minLength={9}
+              maxLength={20}
+              pattern="\+?[0-9 \-]+"
               className="bg-surface-container-lowest border-outline-variant/30 focus:border-primary focus:ring-primary/20 placeholder:text-outline w-full rounded-xl border px-4 py-3 transition-all outline-none focus:ring-2"
             />
           </div>

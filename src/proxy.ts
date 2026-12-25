@@ -57,11 +57,11 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL(home, request.url));
     }
 
-    // Cada perfil solo entra a su propio panel
+    // Cada perfil solo entra a su propio panel; el admin además puede ver cocina
     if (
       (isAdminRoute && role !== "admin") ||
       (isDeliveryRoute && role !== "delivery") ||
-      (isKitchenRoute && role !== "cocina") ||
+      (isKitchenRoute && role !== "cocina" && role !== "admin") ||
       (isCashierRoute && role !== "cajero")
     ) {
       return NextResponse.redirect(new URL(home, request.url));

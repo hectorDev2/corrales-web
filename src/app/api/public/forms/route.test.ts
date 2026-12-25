@@ -72,6 +72,7 @@ describe("POST /api/public/forms", () => {
     formData.set("formType", "careers");
     formData.set("name", "Ana Pérez");
     formData.set("email", "ana@example.com");
+    formData.set("phone", "987654321");
     formData.set("privacyPolicy", "true");
     formData.set("resume", new File(["not an image"], "cv.txt", { type: "text/plain" }));
 
@@ -84,5 +85,52 @@ describe("POST /api/public/forms", () => {
 
     expect(response.status).toBe(400);
     expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("rechaza una postulación sin teléfono", async () => {
+    const formData = new FormData();
+    formData.set("formType", "careers");
+    formData.set("name", "Ana Pérez");
+    formData.set("email", "ana@example.com");
+    formData.set("privacyPolicy", "true");
+    formData.set("resume", new File(["pdf"], "cv.pdf", { type: "application/pdf" }));
+
+    const response = await POST(
+      new NextRequest("http://localhost/api/public/forms", { method: "POST", body: formData }),
+    );
+
+    expect(response.status).toBe(400);
+  });
+});
+
+describe("antispam", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("no guarda nada si el campo trampa viene relleno", async () => {
+    const response = await POST(requestWithJson({ type: "newsletter", website: "spam.com" }));
+
+    expect(response.status).toBe(200);
+    expect(createSupabaseAdminClient).not.toHaveBeenCalled();
+  });
+
+  it("bloquea el sexto envío seguido desde la misma IP", async () => {
+    vi.mocked(createSupabaseAdminClient).mockReturnValue({
+      from: vi.fn().mockReturnValue({ upsert: vi.fn().mockResolvedValue({ error: null }) }),
+    } as never);
+    const send = () =>
+      POST(
+        new NextRequest("http://localhost/api/public/forms", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.7" },
+          body: JSON.stringify({ type: "newsletter", name: "Ana", email: "ana@example.com" }),
+        }),
+      );
+
+    const statuses = [];
+    for (let i = 0; i < 6; i++) statuses.push((await send()).status);
+
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
   });
 });

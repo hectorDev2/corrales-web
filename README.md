@@ -57,7 +57,7 @@ src/
 │   ├── menu/                  # MenuPage
 │   ├── nosotros/              # NosotrosPage
 │   ├── reservas/              # ReservaForm
-│   └── layout/                # Header, Footer, FloatingActions, LocationBanner, CookieBanner, etc.
+│   └── layout/                # Header, Footer, FloatingActions, CookieBanner, etc.
 ├── hooks/
 │   └── useGeolocation.ts      # Captura y persistencia de ubicación GPS
 ├── lib/
@@ -219,7 +219,8 @@ pnpm test:run
 - Captura opcional de ubicación GPS con preview en Google Maps (sin API key)
 - Sección de upselling (productos sugeridos antes de pagar)
 - Pago via Culqi con mensajes de error accionables para llave inválida/ausente
-- Botón **Simular compra** para demostrar el flujo sin pasar por Culqi
+- **Pagar al recibir**: crea el pedido sin pasar por Culqi
+- Sin `NEXT_PUBLIC_CULQI_PUBLIC_KEY`, en producción no se ofrece tarjeta; en desarrollo se simula
 - Datos fiscales opcionales (RUC/DNI) para facturación electrónica
 
 ### Reservas (`/reservas`)

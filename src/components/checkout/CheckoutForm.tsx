@@ -6,14 +6,17 @@ import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { type StoredLocation, useGeolocation } from "@/hooks/useGeolocation";
+import { useGeolocation } from "@/hooks/useGeolocation";
+import type { LatLng } from "@/lib/maps";
+import { coordsLabel, moveLocation } from "@/lib/move-location";
 import { useCartStore } from "@/store/cart";
 import { useLastOrder } from "@/store/last-order";
+import { useLocationStore } from "@/store/location";
 
 import { type CheckoutFormData, checkoutSchema } from "./checkoutSchema";
-import { openCulqiModal } from "./culqiCheckout";
+import { CARD_PAYMENT_ENABLED, openCulqiModal } from "./culqiCheckout";
 import { LocationPicker } from "./LocationPicker";
-import { MapboxAutocomplete, reverseGeocode } from "./MapboxAutocomplete";
+import { MapboxAutocomplete } from "./MapboxAutocomplete";
 import { OrderConfirmation } from "./OrderConfirmation";
 import { OrderSummary } from "./OrderSummary";
 import { UpsellSection } from "./UpsellSection";
@@ -34,17 +37,13 @@ const CHECKOUT_STEPS: Array<{ number: CheckoutStep; label: string }> = [
 
 export function CheckoutForm() {
   const { items, total, clearCart } = useCartStore();
-  const [storeOpen, setStoreOpen] = useState(false);
+  const [storeOpen] = useState(isStoreOpen);
   const [activeStep, setActiveStep] = useState<CheckoutStep>(1);
   const [highestStepReached, setHighestStepReached] = useState<CheckoutStep>(1);
 
-  useEffect(() => {
-    setStoreOpen(isStoreOpen());
-  }, []);
-
-  const { getStored, requestLocation } = useGeolocation();
-  const [location, setLocation] = useState<StoredLocation | null>(() => getStored());
-  const [mapboxCoords, setMapboxCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const { requestLocation } = useGeolocation();
+  // La misma ubicación que se elige en el inicio o en el encabezado.
+  const saved = useLocationStore();
   const [locLoading, setLocLoading] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [confirmed, setConfirmed] = useState<{
@@ -58,7 +57,17 @@ export function CheckoutForm() {
   const [baseAddress, setBaseAddress] = useState("");
 
   // El mismo punto que se guarda con el pedido.
-  const point = mapboxCoords ?? location;
+  const point =
+    saved.lat !== null && saved.lng !== null ? { lat: saved.lat, lng: saved.lng } : null;
+
+  async function moveTo(next: LatLng, fallback?: string) {
+    const street = await moveLocation(next, fallback);
+    if (street) {
+      setBaseAddress(street);
+      setNeedsHouseNumber(!/\d/.test(street));
+    }
+    return street;
+  }
 
   async function handleLocation() {
     if (!navigator.geolocation) {
@@ -69,13 +78,7 @@ export function CheckoutForm() {
     const loc = await requestLocation();
     setLocLoading(false);
     if (loc) {
-      setLocation(loc);
-      setMapboxCoords({ lat: loc.lat, lng: loc.lng });
-      const address = await reverseGeocode(loc.lat, loc.lng);
-      if (address) {
-        setValue("address", address, { shouldValidate: true });
-        setBaseAddress(address);
-        setNeedsHouseNumber(!/\d/.test(address));
+      if (await moveTo(loc, coordsLabel(loc))) {
         toast.success("Dirección obtenida desde tu ubicación.");
       } else {
         toast.success("Ubicación capturada correctamente.");
@@ -94,8 +97,20 @@ export function CheckoutForm() {
     formState: { errors, isSubmitting },
   } = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: { deliveryType: "delivery", receiptType: "nota" },
+    defaultValues: {
+      deliveryType: saved.deliveryType,
+      address: saved.address,
+      receiptType: "nota",
+    },
   });
+
+  // El encabezado también puede cambiar la ubicación con el checkout abierto.
+  useEffect(() => {
+    setValue("address", saved.address, { shouldValidate: saved.address !== "" });
+  }, [saved.address, setValue]);
+  useEffect(() => {
+    setValue("deliveryType", saved.deliveryType);
+  }, [saved.deliveryType, setValue]);
 
   const deliveryType = useWatch({ control, name: "deliveryType" });
   const addressValue = useWatch({ control, name: "address" });
@@ -159,7 +174,12 @@ export function CheckoutForm() {
           saveLastOrder(orderId);
 
           clearCart();
-          setConfirmed({ orderNumber, orderId, paid: true, pickup: data.deliveryType === "pickup" });
+          setConfirmed({
+            orderNumber,
+            orderId,
+            paid: true,
+            pickup: data.deliveryType === "pickup",
+          });
           window.scrollTo({ top: 0 });
         } catch (err) {
           toast.error(err instanceof Error ? err.message : "No pudimos procesar el pago.");
@@ -171,7 +191,7 @@ export function CheckoutForm() {
     );
   }
 
-  async function onDemoSubmit(data: CheckoutFormData) {
+  async function onCashSubmit(data: CheckoutFormData) {
     if (!storeOpen) {
       toast.error("La tienda está cerrada. El horario es desde 11:00 AM hasta 10:00 PM.");
       return;
@@ -395,7 +415,9 @@ export function CheckoutForm() {
                       {["delivery", "pickup"].map((type) => (
                         <label key={type} className="flex-1 cursor-pointer">
                           <input
-                            {...register("deliveryType")}
+                            {...register("deliveryType", {
+                              onChange: (e) => saved.setDeliveryType(e.target.value),
+                            })}
                             type="radio"
                             value={type}
                             className="sr-only"
@@ -422,28 +444,28 @@ export function CheckoutForm() {
                       </label>
                       <MapboxAutocomplete
                         value={addressValue}
-                        onChange={(val) => setValue("address", val, { shouldValidate: true })}
-                        onCoordinates={(lat, lng) => setMapboxCoords({ lat, lng })}
+                        onChange={(val) => saved.setAddress(val)}
+                        onCoordinates={(lat, lng) =>
+                          saved.setAddress(useLocationStore.getState().address, lat, lng)
+                        }
                       />
-                      {needsHouseNumber && (
+                      {needsHouseNumber && saved.address.startsWith(baseAddress) && (
                         <div className="flex items-center gap-2 pt-1">
                           <span className="text-on-surface-variant shrink-0 text-[11px] font-bold tracking-widest uppercase">
                             Nro de casa
                           </span>
                           <input
+                            key={baseAddress}
                             type="text"
                             inputMode="numeric"
                             placeholder="123"
-                            autoFocus
                             onChange={(e) => {
                               const nro = e.target.value;
-                              if (nro) {
-                                setValue("address", `${baseAddress} ${nro}`, {
-                                  shouldValidate: true,
-                                });
-                              } else {
-                                setValue("address", baseAddress, { shouldValidate: true });
-                              }
+                              saved.setAddress(
+                                nro ? `${baseAddress} ${nro}` : baseAddress,
+                                point?.lat,
+                                point?.lng,
+                              );
                             }}
                             className="bg-surface-container-high text-on-surface focus:ring-primary/20 w-16 rounded-lg px-2 py-1.5 text-center text-sm font-bold focus:ring-2 focus:outline-none"
                           />
@@ -469,7 +491,9 @@ export function CheckoutForm() {
                           </span>
                         </p>
                         <p className="text-on-surface-variant ml-1 text-[11px] leading-relaxed">
-                          Comparte tu ubicación para que podamos orientarte o coordinar el acceso.
+                          {point
+                            ? "Ya tenemos tu ubicación. Mueve el pin y la dirección se actualiza; también puedes usar tu ubicación actual o buscar otra."
+                            : "Busca tu dirección o comparte tu ubicación para marcar tu puerta en el mapa."}
                         </p>
                       </div>
 
@@ -485,18 +509,10 @@ export function CheckoutForm() {
                             fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24",
                           }}
                         >
-                          {locLoading
-                            ? "progress_activity"
-                            : location
-                              ? "my_location"
-                              : "location_on"}
+                          {locLoading ? "progress_activity" : "my_location"}
                         </span>
                         <span className="text-on-surface text-sm font-bold">
-                          {locLoading
-                            ? "Obteniendo ubicación..."
-                            : location
-                              ? "Ubicación capturada"
-                              : "Usar mi ubicación actual"}
+                          {locLoading ? "Obteniendo ubicación..." : "Usar mi ubicación actual"}
                         </span>
                       </button>
 
@@ -517,7 +533,7 @@ export function CheckoutForm() {
                   )}
 
                   {deliveryType === "delivery" && point && (
-                    <LocationPicker point={point} onChange={setMapboxCoords} />
+                    <LocationPicker point={point} onChange={(next) => void moveTo(next)} />
                   )}
 
                   {/* Notes */}
@@ -538,7 +554,9 @@ export function CheckoutForm() {
               {activeStep === 3 && (
                 <div className="space-y-5">
                   <fieldset className="space-y-3">
-                    <legend className="text-on-surface-variant ml-1 block text-xs font-bold tracking-widest uppercase">Tipo de comprobante</legend>
+                    <legend className="text-on-surface-variant ml-1 block text-xs font-bold tracking-widest uppercase">
+                      Tipo de comprobante
+                    </legend>
                     <div className="bg-surface-container-highest flex rounded-2xl p-1">
                       {(
                         [
@@ -568,7 +586,10 @@ export function CheckoutForm() {
                     </p>
                   ) : (
                     <div className="space-y-1.5">
-                      <label htmlFor="docNumber" className="text-on-surface-variant ml-1 block text-xs font-bold tracking-widest uppercase">
+                      <label
+                        htmlFor="docNumber"
+                        className="text-on-surface-variant ml-1 block text-xs font-bold tracking-widest uppercase"
+                      >
                         {receiptType === "factura" ? "RUC" : "DNI"}
                       </label>
                       <input
@@ -586,7 +607,10 @@ export function CheckoutForm() {
 
                   {receiptType === "factura" && (
                     <div className="space-y-1.5">
-                      <label htmlFor="businessName" className="text-on-surface-variant ml-1 block text-xs font-bold tracking-widest uppercase">
+                      <label
+                        htmlFor="businessName"
+                        className="text-on-surface-variant ml-1 block text-xs font-bold tracking-widest uppercase"
+                      >
                         Razón social
                       </label>
                       <input
@@ -632,63 +656,69 @@ export function CheckoutForm() {
               {activeStep === 3 && (
                 <>
                   {/* Submit */}
-                  <button
-                    type="submit"
-                    disabled={isLoading || items.length === 0}
-                    className="bg-primary text-on-primary shadow-primary/30 flex w-full items-center justify-center gap-3 rounded-2xl py-5 text-lg font-black tracking-tight shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:scale-100 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {isLoading ? (
-                      <>
-                        <span
-                          className="material-symbols-outlined animate-spin text-xl"
-                          style={{
-                            fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24",
-                          }}
-                        >
-                          progress_activity
-                        </span>
-                        Procesando pago...
-                      </>
-                    ) : (
-                      <>
-                        <span
-                          className="material-symbols-outlined text-xl"
-                          style={{
-                            fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24",
-                          }}
-                        >
-                          credit_card
-                        </span>
-                        Pagar con Culqi
-                      </>
-                    )}
-                  </button>
+                  {CARD_PAYMENT_ENABLED && (
+                    <button
+                      type="submit"
+                      disabled={isLoading || items.length === 0}
+                      className="bg-primary text-on-primary shadow-primary/30 flex w-full items-center justify-center gap-3 rounded-2xl py-5 text-lg font-black tracking-tight shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:scale-100 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isLoading ? (
+                        <>
+                          <span
+                            className="material-symbols-outlined animate-spin text-xl"
+                            style={{
+                              fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24",
+                            }}
+                          >
+                            progress_activity
+                          </span>
+                          Procesando pago...
+                        </>
+                      ) : (
+                        <>
+                          <span
+                            className="material-symbols-outlined text-xl"
+                            style={{
+                              fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24",
+                            }}
+                          >
+                            credit_card
+                          </span>
+                          Pagar con Culqi
+                        </>
+                      )}
+                    </button>
+                  )}
 
-                  {/* Demo button */}
+                  {/* Pago al recibir */}
                   <button
                     type="button"
                     disabled={isLoading || items.length === 0}
-                    onClick={handleSubmit(onDemoSubmit)}
-                    className="border-outline-variant text-on-surface-variant hover:border-outline hover:text-on-surface flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed py-4 text-sm font-bold tracking-tight transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+                    onClick={handleSubmit(onCashSubmit)}
+                    className="border-primary text-primary hover:bg-primary/5 flex w-full items-center justify-center gap-2 rounded-2xl border-2 py-4 text-base font-bold tracking-tight transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <span
                       className="material-symbols-outlined text-base"
                       style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}
                     >
-                      play_circle
+                      payments
                     </span>
-                    Simular compra (demo)
+                    Pagar al recibir
                   </button>
 
-                  <p className="text-outline flex items-center justify-center gap-1 text-center text-[10px] font-bold tracking-widest uppercase">
-                    <span
-                      className="material-symbols-outlined text-xs"
-                      style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}
-                    >
-                      shield
-                    </span>
-                    Pago 100% Seguro · Powered by Culqi
-                  </p>
+                  {CARD_PAYMENT_ENABLED && (
+                    <p className="text-outline flex items-center justify-center gap-1 text-center text-[10px] font-bold tracking-widest uppercase">
+                      <span
+                        className="material-symbols-outlined text-xs"
+                        style={{
+                          fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24",
+                        }}
+                      >
+                        shield
+                      </span>
+                      Pago 100% Seguro · Powered by Culqi
+                    </p>
+                  )}
                 </>
               )}
             </div>

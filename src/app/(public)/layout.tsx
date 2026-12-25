@@ -3,7 +3,6 @@ import {
   AnnouncementBar,
   BottomNav,
   Header,
-  LocationBanner,
   LocationModal,
   PublicFooter,
   SubHeader,
@@ -26,7 +25,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <BottomNav />
       <LastOrderLink />
       <LocationModal />
-      <LocationBanner />
     </>
   );
 }

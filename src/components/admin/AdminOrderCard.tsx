@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -86,6 +87,11 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
 
       {/* Body */}
       <div className="p-5 space-y-4">
+        {order.delivery_type === "delivery" && (
+          <Link href={`/admin/delivery/${order.id}`} className="text-primary block text-xs font-bold uppercase hover:underline">
+            Ver detalle y mapa →
+          </Link>
+        )}
         {/* Customer info */}
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center shrink-0">

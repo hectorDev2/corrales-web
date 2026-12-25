@@ -5,7 +5,7 @@ import Script from "next/script";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
-import { openCulqiModal } from "@/components/checkout/culqiCheckout";
+import { CARD_PAYMENT_ENABLED, openCulqiModal } from "@/components/checkout/culqiCheckout";
 import { OrderConfirmation } from "@/components/checkout/OrderConfirmation";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { useCartStore } from "@/store/cart";
@@ -29,7 +29,9 @@ export function TableCheckoutForm() {
   const [notes, setNotes] = useState("");
   const [sending, setSending] = useState(false);
   const [sentOrder, setSentOrder] = useState<number | null>(null);
-  const [method, setMethod] = useState<"culqi" | "cash" | "pos">("culqi");
+  const [method, setMethod] = useState<"culqi" | "cash" | "pos">(
+    CARD_PAYMENT_ENABLED ? "culqi" : "cash",
+  );
   const [cashTendered, setCashTendered] = useState("");
   const [paidAtCounter, setPaidAtCounter] = useState(false);
 
@@ -214,14 +216,16 @@ export function TableCheckoutForm() {
 
         <aside className="space-y-6 md:sticky md:top-24">
           <OrderSummary />
-          <div role="radiogroup" aria-label="Forma de pago" className="grid grid-cols-3 gap-2">
+          <div role="radiogroup" aria-label="Forma de pago" className="grid auto-cols-fr grid-flow-col gap-2">
             {(
               [
                 ["culqi", "Tarjeta online"],
                 ["cash", "Efectivo en caja"],
                 ["pos", "Tarjeta con POS"],
               ] as const
-            ).map(([id, label]) => (
+            )
+              .filter(([id]) => id !== "culqi" || CARD_PAYMENT_ENABLED)
+              .map(([id, label]) => (
               <button
                 key={id}
                 type="button"

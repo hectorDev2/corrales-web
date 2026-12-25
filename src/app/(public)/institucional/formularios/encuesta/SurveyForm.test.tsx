@@ -26,6 +26,7 @@ describe("SurveyForm", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         type: "survey",
+        website: "",
         rating: "Excelente",
         comments: "Muy buena atención.",
       }),

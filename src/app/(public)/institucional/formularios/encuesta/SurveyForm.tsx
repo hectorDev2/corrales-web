@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 
+import { Honeypot } from "@/components/ui/Honeypot";
+
 type SubmissionState = "idle" | "submitting" | "success" | "error";
 
 export function SurveyForm() {
@@ -20,6 +22,7 @@ export function SurveyForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: "survey",
+          website: String(formData.get("website") ?? ""),
           rating: String(formData.get("rating") ?? ""),
           comments: String(formData.get("comments") ?? "").trim(),
         }),
@@ -36,6 +39,7 @@ export function SurveyForm() {
 
   return (
     <form className="space-y-5" onSubmit={handleSubmit}>
+      <Honeypot />
       <label className="text-on-surface block space-y-2 font-bold">
         ¿Cómo calificarías tu experiencia?
         <select

@@ -2,6 +2,8 @@
 
 import { type FormEvent, useState } from "react";
 
+import { Honeypot } from "@/components/ui/Honeypot";
+
 type SubmissionState = "idle" | "submitting" | "success" | "error";
 
 const field =
@@ -25,6 +27,7 @@ export function ComplaintForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: "complaint",
+          website: get("website"),
           fullName: get("fullName"),
           documentType: get("documentType"),
           documentNumber: get("documentNumber"),
@@ -72,6 +75,7 @@ export function ComplaintForm() {
 
   return (
     <form className="space-y-8" onSubmit={handleSubmit}>
+      <Honeypot />
       <fieldset className="space-y-4">
         <legend className="text-on-surface mb-2 text-lg font-black">1. Tus datos</legend>
         <label className={label}>

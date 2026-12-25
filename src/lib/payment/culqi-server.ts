@@ -41,8 +41,12 @@ export async function chargeCulqi(params: {
   description: string;
 }): Promise<ChargeResult> {
   // Modo prueba: sin llave privada, los tokens del simulador (sim_…) se "cobran"
-  // como lo haría Culqi. Con la llave configurada, esos tokens no valen.
-  if (!process.env.CULQI_PRIVATE_KEY && params.token.startsWith("sim_")) {
+  // como lo haría Culqi. Con la llave configurada, o en producción, esos tokens no valen.
+  if (
+    process.env.NODE_ENV !== "production" &&
+    !process.env.CULQI_PRIVATE_KEY &&
+    params.token.startsWith("sim_")
+  ) {
     return simulateCharge(params.token);
   }
 

@@ -54,7 +54,10 @@ export function DeliveryPage({ userId, fullName }: Props) {
         { event: "*", schema: "public", table: "orders" },
         () => fetchAll(),
       )
-      .subscribe();
+      // Al conectar (o reconectar) se recarga: los cambios previos no llegan por el canal.
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void fetchAll();
+      });
 
     return () => { supabase.removeChannel(channel); };
   }, [userId]);
@@ -63,6 +66,8 @@ export function DeliveryPage({ userId, fullName }: Props) {
     setTakingId(orderId);
     try {
       await takeOrder(orderId, userId);
+      // Sin esperar al tiempo real: si ese aviso se pierde, no se compartiría la ubicación.
+      await fetchAll();
       toast.success("¡Pedido tomado! Ya está en tus entregas.");
     } catch {
       toast.error("No se pudo tomar el pedido. Intenta de nuevo.");
@@ -74,6 +79,7 @@ export function DeliveryPage({ userId, fullName }: Props) {
   async function handleDelivered(orderId: string, code: string) {
     try {
       await markDelivered(orderId, code);
+      await fetchAll();
       toast.success("Pedido entregado. ¡Buen trabajo!");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No se pudo actualizar el pedido.");

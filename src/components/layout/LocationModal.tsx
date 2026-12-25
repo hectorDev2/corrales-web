@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { MapboxAutocomplete, reverseGeocode } from "@/components/checkout/MapboxAutocomplete";
+import { MapboxAutocomplete } from "@/components/checkout/MapboxAutocomplete";
 import { useGeolocation } from "@/hooks/useGeolocation";
+import { coordsLabel, moveLocation, refreshStaleLocation } from "@/lib/move-location";
 import { useLocationStore } from "@/store/location";
 
 import { MapView } from "./MapView";
@@ -14,6 +15,12 @@ export function LocationModal() {
     useLocationStore();
 
   const { requestLocation } = useGeolocation();
+
+  useEffect(() => {
+    void refreshStaleLocation(requestLocation).then((changed) => {
+      if (changed) toast.info("Actualizamos tu dirección a donde estás ahora.");
+    });
+  }, [requestLocation]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -35,20 +42,12 @@ export function LocationModal() {
   async function handleUseCurrentLocation() {
     const loc = await requestLocation();
     if (loc) {
-      const addr = await reverseGeocode(loc.lat, loc.lng);
-      setAddress(addr ?? `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`, loc.lat, loc.lng);
+      await moveLocation(loc, coordsLabel(loc));
       toast.success("¡Ubicación guardada!");
       closeModal();
     } else {
       toast.error("No pudimos obtener tu ubicación. Verifica los permisos.");
     }
-  }
-
-  function handleMapChange(newLat: number, newLng: number) {
-    setAddress(address, newLat, newLng);
-    reverseGeocode(newLat, newLng).then((addr) => {
-      if (addr) setAddress(addr, newLat, newLng);
-    });
   }
 
   function handleAddressCoordinates(newLat: number, newLng: number) {
@@ -121,7 +120,7 @@ export function LocationModal() {
           </div>
 
           {/* Map */}
-          <MapView lat={lat} lng={lng} onChange={handleMapChange} />
+          <MapView lat={lat} lng={lng} onChange={(lat, lng) => void moveLocation({ lat, lng })} />
 
           {/* Current location button */}
           <button

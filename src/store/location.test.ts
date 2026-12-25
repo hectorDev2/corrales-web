@@ -6,6 +6,7 @@ const currentState = {
   address: "",
   lat: null,
   lng: null,
+  savedAt: 0,
   deliveryType: "delivery" as const,
   modalOpen: false,
   setAddress: () => undefined,
@@ -29,6 +30,7 @@ describe("location store defaults", () => {
       address: "Av. El Sol 123, Cusco, Perú",
       lat: -13.5226,
       lng: -71.9673,
+      savedAt: 1_766_000_000_000,
       deliveryType: "pickup",
     };
 

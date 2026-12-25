@@ -1,6 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useLocationStore } from "@/store/location";
 
 import { CheckoutForm } from "./CheckoutForm";
 
@@ -14,7 +16,6 @@ vi.mock("next/script", () => ({
 
 vi.mock("@/hooks/useGeolocation", () => ({
   useGeolocation: () => ({
-    getStored: () => null,
     requestLocation: vi.fn(),
   }),
 }));
@@ -35,8 +36,14 @@ vi.mock("@/store/cart", () => ({
 }));
 
 vi.mock("./MapboxAutocomplete", () => ({
-  MapboxAutocomplete: () => <input aria-label="Dirección de entrega" />,
+  MapboxAutocomplete: ({ value }: { value?: string }) => (
+    <input aria-label="Dirección de entrega" value={value} readOnly />
+  ),
   reverseGeocode: vi.fn(),
+}));
+
+vi.mock("./LocationPicker", () => ({
+  LocationPicker: () => <div>Mapa</div>,
 }));
 
 vi.mock("./OrderSummary", () => ({
@@ -48,6 +55,29 @@ vi.mock("./UpsellSection", () => ({
 }));
 
 describe("CheckoutForm", () => {
+  beforeEach(() => {
+    useLocationStore.setState({ address: "", lat: null, lng: null, deliveryType: "delivery" });
+  });
+
+  it("reutiliza la ubicación ya elegida y sigue los cambios del encabezado", async () => {
+    useLocationStore.getState().setAddress("Jirón Anta, Wanchaq", -13.527077, -71.964037);
+    const user = userEvent.setup();
+    render(<CheckoutForm />);
+
+    await user.type(screen.getByPlaceholderText("Ej. Juan Pérez"), "Ana Pérez");
+    await user.type(screen.getByPlaceholderText("999 999 999"), "999999999");
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+
+    const address = await screen.findByLabelText("Dirección de entrega");
+    expect(address).toHaveValue("Jirón Anta, Wanchaq");
+    expect(screen.getByText(/-13\.527077, -71\.964037/)).toBeInTheDocument();
+
+    act(() => useLocationStore.getState().setAddress("Av. El Sol 123", -13.52, -71.97));
+    expect(address).toHaveValue("Av. El Sol 123");
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(await screen.findByText("Pago seguro")).toBeInTheDocument();
+  });
+
   it("shows the three checkout stages and starts with customer data", () => {
     render(<CheckoutForm />);
 
