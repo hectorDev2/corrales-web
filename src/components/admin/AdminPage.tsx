@@ -48,7 +48,10 @@ export function AdminPage({ scope = "local" }: { scope?: "local" | "delivery" })
         { event: "*", schema: "public", table: "orders" },
         () => fetchOrders(),
       )
-      .subscribe();
+      // Al conectar (o reconectar) se recarga: los cambios previos no llegan por el canal.
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void fetchOrders();
+      });
 
     return () => { supabase.removeChannel(channel); };
   }, []);
@@ -56,6 +59,7 @@ export function AdminPage({ scope = "local" }: { scope?: "local" | "delivery" })
   async function handleAdvance(id: string, next: AdminOrderStatus) {
     try {
       await updateOrderStatus(id, next);
+      await fetchOrders();
     } catch {
       toast.error("No se pudo actualizar el pedido.");
     }
@@ -64,6 +68,7 @@ export function AdminPage({ scope = "local" }: { scope?: "local" | "delivery" })
   async function handleAssign(orderId: string, deliveryUserId: string) {
     try {
       await assignDelivery(orderId, deliveryUserId);
+      await fetchOrders();
       toast.success("Delivery asignado correctamente.");
     } catch {
       toast.error("No se pudo asignar el delivery.");
@@ -73,6 +78,7 @@ export function AdminPage({ scope = "local" }: { scope?: "local" | "delivery" })
   async function handleCancel(id: string) {
     try {
       await updateOrderStatus(id, "cancelado");
+      await fetchOrders();
     } catch {
       toast.error("No se pudo cancelar el pedido.");
     }

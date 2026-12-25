@@ -7,6 +7,8 @@ export interface LocationState {
   address: string;
   lat: number | null;
   lng: number | null;
+  /** Cuándo se eligió (ms); 0 si no se sabe. */
+  savedAt: number;
   deliveryType: DeliveryType;
   modalOpen: boolean;
   setAddress: (address: string, lat?: number, lng?: number) => void;
@@ -17,7 +19,7 @@ export interface LocationState {
 
 function hasSavedLocation(
   state: Partial<LocationState>,
-): state is Pick<LocationState, "address" | "lat" | "lng"> {
+): state is Pick<LocationState, "address" | "lat" | "lng"> & Partial<LocationState> {
   return (
     typeof state.address === "string" &&
     state.address.trim().length > 0 &&
@@ -59,6 +61,7 @@ export function mergePersistedLocationState(
     address: persisted.address,
     lat: persisted.lat,
     lng: persisted.lng,
+    savedAt: typeof persisted.savedAt === "number" ? persisted.savedAt : 0,
     deliveryType,
   };
 }
@@ -69,10 +72,12 @@ export const useLocationStore = create<LocationState>()(
       address: "",
       lat: null,
       lng: null,
+      savedAt: 0,
       deliveryType: "delivery",
       modalOpen: false,
 
-      setAddress: (address, lat, lng) => set({ address, lat: lat ?? null, lng: lng ?? null }),
+      setAddress: (address, lat, lng) =>
+        set({ address, lat: lat ?? null, lng: lng ?? null, savedAt: Date.now() }),
 
       setDeliveryType: (deliveryType) => set({ deliveryType }),
 
@@ -86,6 +91,7 @@ export const useLocationStore = create<LocationState>()(
         address: state.address,
         lat: state.lat,
         lng: state.lng,
+        savedAt: state.savedAt,
         deliveryType: state.deliveryType,
       }),
     },

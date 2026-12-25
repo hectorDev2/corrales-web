@@ -1,24 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+
+import { useLocationStore } from "@/store/location";
+
+const noopSubscribe = () => () => {};
 
 export function LocationModal() {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const dismissed = sessionStorage.getItem("location-dismissed");
-    if (!dismissed) setOpen(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+  const address = useLocationStore((s) => s.address);
+  const [closed, setClosed] = useState(false);
 
   function handleClose() {
-    setOpen(false);
-    sessionStorage.setItem("location-dismissed", "true");
+    setClosed(true);
+    localStorage.setItem("location-dismissed", "true");
   }
 
-  if (!open) return null;
+  function handleChoose() {
+    handleClose();
+    useLocationStore.getState().openModal();
+  }
+
+  if (!mounted || closed || address || localStorage.getItem("location-dismissed")) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="bg-white w-full max-w-md p-8 shadow-2xl relative">
         <button
           onClick={handleClose}
@@ -36,7 +46,7 @@ export function LocationModal() {
             Elige dónde y cómo quieres recibir tus productos para mostrarte las ofertas de tu zona.
           </p>
           <button
-            onClick={handleClose}
+            onClick={handleChoose}
             className="w-full bg-primary text-white py-4 text-xs font-bold uppercase flex items-center justify-center gap-2 hover:gap-4 transition-all duration-300"
           >
             Elegir ubicación
