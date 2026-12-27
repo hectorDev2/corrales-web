@@ -10,7 +10,7 @@
  * La primera vez inicia sesión a mano en las ventanas de admin y repartidor; luego se recuerda.
  */
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readlinkSync, rmSync } from "node:fs";
 
 import { chromium } from "playwright-core";
 
@@ -18,9 +18,9 @@ const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const CONTINUAR = process.argv.includes("--continuar");
 const SOLO_CLIENTE = process.argv.includes("--solo-cliente");
 const PLAZA_DE_ARMAS = { latitude: -13.5167, longitude: -71.9788 };
-const STEPS = 6;
-// La app envía la posición como máximo cada 10 s: un cambio más rápido se ignora.
-const STEP_MS = 12_000;
+const STEPS = 40;
+// La moto avisa cada segundo; con red lenta, no más de esto.
+const MAX_DELAY_MS = 15_000;
 const LOGIN_MS = 5 * 60_000;
 
 const browser = [
@@ -32,22 +32,39 @@ assert(browser, "Instala Chrome o Brave para correr esta prueba.");
 const log = (text) => console.warn(`• ${text}`);
 const contexts = [];
 
+/** El navegador guarda en SingletonLock «equipo-pid»; puede quedar huérfano si se cerró mal. */
+function profileInUse(profile) {
+  try {
+    process.kill(Number(readlinkSync(`${profile}/SingletonLock`).split("-").pop()), 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function openWindow(name, column) {
-  const context = await chromium.launchPersistentContext(
-    `node_modules/.cache/probar-delivery/${name}`,
-    {
-      executablePath: browser,
-      headless: process.argv.includes("--headless"),
-      // Tamaño de celular fijo: así el resultado no depende de la pantalla.
-      viewport: { width: 412, height: 700 },
-      geolocation: PLAZA_DE_ARMAS,
-      permissions: ["geolocation"],
-      locale: "es-PE",
-      args: [`--window-position=${column * 430},0`, "--window-size=430,800"],
-    },
+  const profile = `node_modules/.cache/probar-delivery/${name}`;
+  assert(
+    !profileInUse(profile),
+    `La ventana «${name}» de una prueba anterior sigue abierta. Ciérrala y vuelve a intentar.`,
   );
+  // Sin esto el navegador restaura las pestañas de pruebas anteriores y tapa la que usamos.
+  rmSync(`${profile}/Default/Sessions`, { recursive: true, force: true });
+  const context = await chromium.launchPersistentContext(profile, {
+    executablePath: browser,
+    headless: process.argv.includes("--headless"),
+    // Tamaño de celular fijo: así el resultado no depende de la pantalla.
+    viewport: { width: 412, height: 700 },
+    geolocation: PLAZA_DE_ARMAS,
+    permissions: ["geolocation"],
+    locale: "es-PE",
+    args: [`--window-position=${column * 395},0`, "--window-size=430,800"],
+  });
   contexts.push(context);
-  return { context, page: context.pages()[0] ?? (await context.newPage()) };
+  const [page = await context.newPage(), ...extra] = context.pages();
+  await Promise.all(extra.map((tab) => tab.close()));
+  await page.bringToFront();
+  return { context, page };
 }
 
 /** Toca un botón llevándolo antes al centro, lejos de las barras fijas de arriba y abajo. */
@@ -103,13 +120,14 @@ async function addProduct(page) {
 }
 
 async function clientCheckout({ page }) {
-  await page.goto(BASE);
-  // Cada prueba empieza como un cliente nuevo que ya aceptó las cookies.
+  // Cada prueba empieza como un cliente nuevo que ya aceptó las cookies. Se limpia en una página
+  // sin la app, que podría volver a guardar la ubicación anterior.
+  await page.goto(`${BASE}/robots.txt`);
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem("corrales-cookies-accepted", "true");
   });
-  await page.reload();
+  await page.goto(BASE);
 
   log("Cliente: elige su ubicación una sola vez.");
   await tap(page.getByRole("button", { name: "Elegir ubicación" }));
@@ -169,6 +187,62 @@ async function getOrder({ page }, id) {
   return order;
 }
 
+/** Ruta por calles de la Plaza a la casa, en STEPS tramos iguales. */
+async function streetRoute(home) {
+  process.loadEnvFile(".env.local");
+  const { longitude, latitude } = PLAZA_DE_ARMAS;
+  const res = await fetch(
+    `https://api.mapbox.com/directions/v5/mapbox/driving/${longitude},${latitude};${home.lng},${home.lat}?geometries=geojson&overview=full&access_token=${process.env.NEXT_PUBLIC_MAPBOX_TOKEN}`,
+  );
+  const line = (await res.json()).routes?.[0]?.geometry.coordinates;
+  assert(line, "Mapbox no devolvió una ruta.");
+  const done = [0];
+  for (let i = 1; i < line.length; i++) {
+    done.push(done[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  }
+  return Array.from({ length: STEPS + 1 }, (_, step) => {
+    const at = (done.at(-1) * step) / STEPS;
+    const i = Math.max(
+      1,
+      done.findIndex((d) => d >= at),
+    );
+    const t = (at - done[i - 1]) / (done[i] - done[i - 1] || 1);
+    const mix = (axis) => line[i - 1][axis] + (line[i][axis] - line[i - 1][axis]) * t;
+    return { longitude: mix(0), latitude: mix(1) };
+  });
+}
+
+/** Vector en píxeles de la casa a la moto en el mapa de una pantalla; null si aún no se ven. */
+const motoAt = (page) =>
+  page.evaluate(() => {
+    const at = (icon) => {
+      const el = [...document.querySelectorAll(".mapboxgl-marker")].find(
+        (m) => m.textContent === icon && m.style.display !== "none",
+      );
+      const box = el?.getBoundingClientRect();
+      return box && [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    const [moto, casa] = [at("🛵"), at("🏠")];
+    return moto && casa ? [moto[0] - casa[0], moto[1] - casa[1]] : null;
+  });
+
+/** Espera a que una pantalla muestre la moto donde la ve el repartidor; devuelve los segundos. */
+async function seesMoto(name, page, scale, target) {
+  const since = Date.now();
+  while (Date.now() - since < MAX_DELAY_MS) {
+    const now = await motoAt(page);
+    // Cada mapa tiene su zoom: se compara en proporción a la distancia inicial.
+    if (
+      now &&
+      Math.hypot(now[0] / scale[name] - target[0], now[1] / scale[name] - target[1]) < 0.015
+    ) {
+      return (Date.now() - since) / 1000;
+    }
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`La pantalla de ${name} no siguió a la moto.`);
+}
+
 async function buy({ page }) {
   await tap(page.getByRole("button", { name: "Pagar al recibir" }));
   await tap(page.getByRole("link", { name: "Ver estado de mi pedido" }));
@@ -200,31 +274,67 @@ async function deliver(client, admin, rider, home) {
     await tap(orderButton(admin.page, number, /^Listo/));
   }
 
+  const route = await streetRoute(home);
   log("Repartidor: toma el pedido y sale.");
+  await rider.context.setGeolocation(route[0]);
   await rider.page.goto(`${BASE}/delivery`);
   if (status !== "en_camino") await tap(orderButton(rider.page, number, /Tomar pedido/));
   await client.page.getByText("Tu pedido va en camino.").waitFor();
 
-  for (let step = 0; step <= STEPS; step++) {
-    const part = step / STEPS;
-    await rider.context.setGeolocation({
-      latitude: PLAZA_DE_ARMAS.latitude + (home.lat - PLAZA_DE_ARMAS.latitude) * part,
-      longitude: PLAZA_DE_ARMAS.longitude + (home.lng - PLAZA_DE_ARMAS.longitude) * part,
-    });
-    log(`Repartidor: ${Math.round(part * 100)} % del camino.`);
-    await rider.page.waitForTimeout(STEP_MS);
-    const map = client.page.locator(".mapboxgl-map");
-    if (await map.count()) {
-      await map.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  log("Admin: abre el detalle del pedido.");
+  await admin.page.goto(`${BASE}/admin/delivery/${id}`);
+
+  const screens = { cliente: client.page, admin: admin.page, repartidor: rider.page };
+  for (const page of Object.values(screens)) {
+    const map = page.locator(".mapboxgl-map").first();
+    await map.waitFor();
+    await map.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  }
+  for (const { context } of [client, admin, rider]) {
+    assert.equal(context.pages().length, 1, "Debe quedar una sola pestaña por rol.");
+  }
+  // Los mapas terminan de encuadrar antes de medir.
+  await client.page.waitForTimeout(4_000);
+
+  const scale = {};
+  for (const [name, page] of Object.entries(screens)) {
+    const moto = await motoAt(page);
+    assert(moto, `La pantalla de ${name} no muestra la moto.`);
+    scale[name] = Math.hypot(...moto);
+  }
+  const delays = { cliente: [], admin: [] };
+  for (const [step, point] of route.entries()) {
+    await rider.context.setGeolocation(point);
+    await rider.page.waitForTimeout(150);
+    const target = (await motoAt(rider.page)).map((v) => v / scale.repartidor);
+    await Promise.all(
+      Object.keys(delays).map(async (name) => {
+        delays[name].push(await seesMoto(name, screens[name], scale, target));
+      }),
+    );
+    if (step % 10 === 0) log(`Moto al ${(step / STEPS) * 100} %: igual en las tres pantallas.`);
+    if (step % (STEPS / 2) === 0) {
+      for (const [name, page] of Object.entries(screens)) {
+        await page.screenshot({ path: `node_modules/.cache/probar-delivery/${name}-${step}.png` });
+      }
     }
-    await client.page.screenshot({ path: `node_modules/.cache/probar-delivery/paso-${step}.png` });
+    await rider.page.waitForTimeout(500);
+  }
+  for (const [name, list] of Object.entries(delays)) {
+    const average = list.reduce((sum, s) => sum + s, 0) / list.length;
+    log(
+      `Retraso ${name}: promedio ${average.toFixed(1)} s, máximo ${Math.max(...list).toFixed(1)} s.`,
+    );
   }
 
+  // La copia en la base se guarda cada 4 s.
+  await client.page.waitForTimeout(6_000);
+  const end = route.at(-1);
   const order = await getOrder(client, id);
   assert(order.driver, "El cliente no recibió la ubicación del repartidor.");
   assert(
-    Math.hypot(order.driver.lat - home.lat, order.driver.lng - home.lng) < 0.0005,
-    "La última posición que ve el cliente no es la casa.",
+    Math.hypot(order.driver.lat - end.latitude, order.driver.lng - end.longitude) < 0.0005,
+    "La última posición guardada no es la llegada.",
   );
   await client.page.locator(".mapboxgl-marker").first().waitFor();
 
@@ -232,7 +342,10 @@ async function deliver(client, admin, rider, home) {
   await inOrder(rider.page, number, rider.page.getByPlaceholder("0000")).fill(code);
   await tap(orderButton(rider.page, number, /Entregado/));
   await client.page.getByText("Pedido entregado. ¡Buen provecho!").waitFor();
-  await admin.page.goto(`${BASE}/admin/delivery/${id}`);
+  await admin.page
+    .locator('dt:text-is("Entregado") + dd')
+    .filter({ hasNotText: "Sin registro" })
+    .waitFor();
 }
 
 try {

@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 
+import { openDriverChannels } from "@/lib/live-driver";
 import type { LatLng } from "@/lib/maps";
 import { supabase } from "@/lib/supabase";
 
-const MIN_INTERVAL_MS = 10_000;
+const MIN_INTERVAL_MS = 4_000;
+// Aviso directo a cliente y admin; no pasa por la base.
+const LIVE_INTERVAL_MS = 1_000;
 // Detenido, el celular no avisa posiciones nuevas y a los 5 min el cliente dejaría de verlo.
 const KEEP_ALIVE_MS = 60_000;
 
@@ -19,12 +22,17 @@ export function useShareLocation(orderIds: string[]) {
       setTimeout(() => setError("Este celular no permite compartir ubicación."), 0);
       return;
     }
+    const live = openDriverChannels(key.split(","));
     let lastSent = 0;
     let latest: LatLng | null = null;
-    async function send(point: LatLng) {
-      if (Date.now() - lastSent < MIN_INTERVAL_MS) return;
+    let sent: LatLng | null = null;
+    async function send() {
+      if (!latest) return;
+      const point = latest;
+      const wait = point === sent ? KEEP_ALIVE_MS : MIN_INTERVAL_MS;
+      if (Date.now() - lastSent < wait) return;
       lastSent = Date.now();
-      setPosition(point);
+      sent = point;
       const { error: saveError } = await supabase.from("delivery_locations").upsert(
         key.split(",").map((order_id) => ({
           order_id,
@@ -37,7 +45,8 @@ export function useShareLocation(orderIds: string[]) {
     const watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
         latest = { lat: coords.latitude, lng: coords.longitude };
-        void send(latest);
+        setPosition(latest);
+        void send();
       },
       () => {
         // Sin señal no se repite una posición que ya no es confiable.
@@ -46,11 +55,14 @@ export function useShareLocation(orderIds: string[]) {
       },
       { enableHighAccuracy: true, maximumAge: 5_000 },
     );
-    const keepAlive = setInterval(() => {
-      if (latest) void send(latest);
-    }, KEEP_ALIVE_MS);
+    // Envía también la última posición recibida entre dos envíos: si no, se perdería al frenar.
+    const timer = setInterval(() => {
+      if (latest) live.send(latest);
+      void send();
+    }, LIVE_INTERVAL_MS);
     return () => {
-      clearInterval(keepAlive);
+      clearInterval(timer);
+      live.close();
       navigator.geolocation.clearWatch(watch);
     };
   }, [key]);

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { RouteMap } from "@/components/orders/RouteMap";
 import { type DeliveryDetail, getDeliveryDetail } from "@/lib/api/delivery-detail";
+import { useLiveDriver } from "@/lib/live-driver";
 import { coordsFromUrl, googleDirectionsUrl } from "@/lib/maps";
 import { formatDuration } from "@/lib/orders/duration";
 
@@ -28,6 +29,10 @@ export function AdminDeliveryDetailPage({ id }: { id: string }) {
   // undefined = cargando, null = no existe.
   const [order, setOrder] = useState<DeliveryDetail | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
+  // Sigue a la moto de cerca mientras el pedido está en la calle.
+  const moving = order?.status === "en_camino";
+  const live = useLiveDriver(id, moving);
+  const refreshMs = moving ? 3_000 : 15_000;
 
   useEffect(() => {
     let active = true;
@@ -41,13 +46,12 @@ export function AdminDeliveryDetailPage({ id }: { id: string }) {
         () => active && setFailed(true),
       );
     void load();
-    // Refresca la posición mientras el pedido está en la calle.
-    const poll = setInterval(load, 15_000);
+    const poll = setInterval(load, refreshMs);
     return () => {
       active = false;
       clearInterval(poll);
     };
-  }, [id]);
+  }, [id, refreshMs]);
 
   if (!order) {
     return (
@@ -60,7 +64,7 @@ export function AdminDeliveryDetailPage({ id }: { id: string }) {
   }
 
   const destination = coordsFromUrl(order.customer_location_url);
-  const last = order.trail.at(-1);
+  const last = live ?? order.trail.at(-1);
   const center = last ?? destination;
   const total = formatDuration(order.created_at, order.delivered_at);
   const onRoad = formatDuration(order.dispatched_at, order.delivered_at);
@@ -92,7 +96,8 @@ export function AdminDeliveryDetailPage({ id }: { id: string }) {
             <RouteMap
               driver={center}
               destination={destination}
-              trail={order.trail}
+              // En camino, la misma ruta por calles que ven cliente y repartidor; luego, el recorrido real.
+              trail={moving ? undefined : order.trail}
               showDriver={Boolean(last)}
             />
           ) : (

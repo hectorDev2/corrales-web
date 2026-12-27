@@ -19,14 +19,15 @@ export async function getDeliveryDetail(id: string) {
     .from("delivery_route_points")
     .select("lat, lng")
     .eq("order_id", id)
-    .order("recorded_at", { ascending: true })
+    .order("recorded_at", { ascending: false })
+    // Los más recientes: con los primeros, la moto se congelaría en una entrega larga.
     .limit(1000);
 
   return {
     ...order,
     rider: order.profiles as { full_name: string; phone: string | null } | null,
     items: order.order_items as { id: string; product_name: string; variant_label: string | null; quantity: number }[],
-    trail: (points ?? []) as LatLng[],
+    trail: (points ?? []).reverse() as LatLng[],
   };
 }
 

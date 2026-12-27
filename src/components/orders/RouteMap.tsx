@@ -5,9 +5,12 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import type { GeoJSONSource, Map, Marker } from "mapbox-gl";
 import { useEffect, useRef, useState } from "react";
 
-import type { LatLng } from "@/lib/maps";
+import { distanceMeters, type LatLng, remainingRoute } from "@/lib/maps";
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+// Otra ruta (Mapbox cobra por consulta) solo si la moto se desvió, y no antes de avanzar un poco.
+const OFF_ROUTE_METERS = 50;
+const ROUTE_REFRESH_METERS = 100;
 
 function emoji(text: string) {
   const el = document.createElement("span");
@@ -34,6 +37,7 @@ export function RouteMap({
   const el = useRef<HTMLDivElement>(null);
   const view = useRef<{ map: Map; rider: Marker } | null>(null);
   const start = useRef(driver);
+  const route = useRef<{ from: LatLng; path: LatLng[] } | null>(null);
   const [ready, setReady] = useState(false);
   const { lat, lng } = driver;
   const toLat = destination?.lat;
@@ -81,6 +85,7 @@ export function RouteMap({
       cancelled = true;
       view.current?.map.remove();
       view.current = null;
+      route.current = null;
       setReady(false);
     };
   }, [toLat, toLng]);
@@ -91,16 +96,36 @@ export function RouteMap({
     if (!ready || !current) return;
     current.rider.setLngLat([lng, lat]);
     current.rider.getElement().style.display = showDriver ? "" : "none";
-    if (!current.map.getBounds()?.contains([lng, lat])) current.map.panTo([lng, lat]);
-    if (trail) {
+    if (!current.map.getBounds()?.contains([lng, lat])) {
+      if (toLat === undefined || toLng === undefined) current.map.panTo([lng, lat]);
+      else {
+        current.map.fitBounds(
+          [
+            [Math.min(lng, toLng), Math.min(lat, toLat)],
+            [Math.max(lng, toLng), Math.max(lat, toLat)],
+          ],
+          { padding: 50, maxZoom: 16 },
+        );
+      }
+    }
+    const draw = (path: LatLng[]) =>
       current.map.getSource<GeoJSONSource>("route")?.setData({
         type: "Feature",
         properties: {},
-        geometry: { type: "LineString", coordinates: trail.map((p) => [p.lng, p.lat]) },
+        geometry: { type: "LineString", coordinates: path.map((p) => [p.lng, p.lat]) },
       });
+    if (trail) {
+      draw(trail);
       return;
     }
     if (toLat === undefined || toLng === undefined) return;
+    const from = { lat, lng };
+    if (route.current) {
+      const { path, off } = remainingRoute(route.current.path, from);
+      draw(path);
+      if (off < OFF_ROUTE_METERS || distanceMeters(route.current.from, from) < ROUTE_REFRESH_METERS)
+        return;
+    }
 
     const abort = new AbortController();
     fetch(
@@ -109,12 +134,12 @@ export function RouteMap({
     )
       .then((res) => res.json())
       .then((data) => {
-        const geometry = data.routes?.[0]?.geometry;
-        if (geometry) {
-          current.map
-            .getSource<GeoJSONSource>("route")
-            ?.setData({ type: "Feature", properties: {}, geometry });
-        }
+        const line: [number, number][] | undefined = data.routes?.[0]?.geometry?.coordinates;
+        if (!line) return;
+        const path = line.map(([x, y]) => ({ lat: y, lng: x }));
+        route.current = { from, path };
+        // La moto pudo avanzar mientras llegaba la respuesta.
+        draw(remainingRoute(path, start.current).path);
       })
       // Sin ruta quedan los dos marcadores; se reintenta con la siguiente posición.
       .catch(() => {});
