@@ -1,6 +1,20 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // Nadie puede mostrar el sitio dentro de otro para robar clics.
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
   // Permite abrir el servidor de desarrollo desde el celular (red local), p. ej. al probar los QR de mesa.
   allowedDevOrigins: ["192.168.2.84", "192.168.*.*"],
   images: {
