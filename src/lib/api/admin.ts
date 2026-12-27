@@ -19,6 +19,7 @@ export async function getActiveOrders(): Promise<AdminOrder[]> {
       customer_doc_number,
       customer_business_name,
       payment_method,
+      paid_at,
       total,
       assigned_to,
       created_at,

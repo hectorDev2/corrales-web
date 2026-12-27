@@ -6,8 +6,6 @@ import type { CartItem, SelectedOptionsMap } from "@/types/cart";
 import { calcOptionsTotal, getCartItemKey } from "@/types/cart";
 import type { Product, ProductVariant } from "@/types/product";
 
-const DELIVERY_COST = 5.0;
-
 interface CartStore {
   items: CartItem[];
   isOpen: boolean;
@@ -16,7 +14,10 @@ interface CartStore {
   totalItems: () => number;
   subtotal: () => number;
   total: () => number;
-  deliveryCost: number;
+  /** Precio según la zona del cliente; null mientras no se sabe (ver lib/delivery-fee). */
+  deliveryCost: number | null;
+  /** Por qué no hay precio, para mostrarlo al cliente. */
+  deliveryProblem: string | null;
 
   // Actions
   openDrawer: () => void;
@@ -37,7 +38,8 @@ export const useCartStore = create<CartStore>()(
     (set, get) => ({
       items: [],
       isOpen: false,
-      deliveryCost: DELIVERY_COST,
+      deliveryCost: null,
+      deliveryProblem: null,
 
       totalItems: () => get().items.reduce((sum, item) => sum + item.quantity, 0),
 
@@ -52,7 +54,7 @@ export const useCartStore = create<CartStore>()(
         if (items.length === 0) return 0;
         // Pedidos desde la mesa (QR) no llevan cargo de delivery.
         if (useTableSession.getState().table) return subtotal();
-        return subtotal() + deliveryCost;
+        return subtotal() + (deliveryCost ?? 0);
       },
 
       openDrawer: () => set({ isOpen: true }),

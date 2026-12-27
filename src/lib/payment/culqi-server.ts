@@ -2,6 +2,12 @@ import type { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
 type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
 
+/**
+ * Códigos con que la base rechaza un pedido por una razón que el cliente debe leer:
+ * ubicación sin delivery (DZ001) y tienda cerrada, en pausa o al tope (DZ002).
+ */
+export const CUSTOMER_ERRORS = ["DZ001", "DZ002"];
+
 export interface PaymentItem {
   product_id: string;
   variant_id: string;

@@ -1,31 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-function isStoreClosed() {
-  const now = new Date();
-  const min = now.getHours() * 60 + now.getMinutes();
-  return min < 660 || min >= 1320;
-}
+import { useStoreStatus, useWatchStoreStatus } from "@/lib/store-status";
+import { useTableSession } from "@/store/table-session";
 
 export function AnnouncementBar() {
-  const [show, setShow] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  useWatchStoreStatus();
+  const closedReason = useStoreStatus((s) => s.closedReason);
+  const atTable = useTableSession((s) => s.table !== null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
 
-  useEffect(() => {
-    setShow(isStoreClosed());
-  }, []);
-
-  if (!show || dismissed) return null;
+  // Cerrar el aviso vale para ese motivo; si cambia, se vuelve a mostrar.
+  if (!closedReason || atTable || dismissed === closedReason) return null;
 
   return (
     <div className="bg-[#111] text-white text-center text-xs md:text-sm py-2.5 px-4 flex items-center justify-center gap-2">
-      <span>
-        ¡Pronto empezará el sabor! Pedidos disponibles{" "}
-        <strong>a partir de las 11:00 am.</strong>
-      </span>
+      <span role="status">{closedReason}</span>
       <button
-        onClick={() => setDismissed(true)}
+        onClick={() => setDismissed(closedReason)}
         className="ml-2 shrink-0 text-white/70 hover:text-white"
         aria-label="Cerrar anuncio"
       >

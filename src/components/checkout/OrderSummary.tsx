@@ -6,7 +6,7 @@ import { useCartStore } from "@/store/cart";
 import { useTableSession } from "@/store/table-session";
 
 export function OrderSummary() {
-  const { items, subtotal, total, deliveryCost, removeItem } = useCartStore();
+  const { items, subtotal, total, deliveryCost, deliveryProblem, removeItem } = useCartStore();
   const isTable = useTableSession((s) => s.table !== null);
 
   return (
@@ -68,8 +68,15 @@ export function OrderSummary() {
         {!isTable && (
           <div className="flex justify-between text-on-surface-variant">
             <span>Delivery</span>
-            <span>S/ {deliveryCost.toFixed(2)}</span>
+            <span>
+              {deliveryCost === null ? "Según tu ubicación" : `S/ ${deliveryCost.toFixed(2)}`}
+            </span>
           </div>
+        )}
+        {!isTable && deliveryProblem && (
+          <p role="status" className="rounded-xl bg-[#fdf1d6] px-4 py-3 text-sm font-bold text-[#7a4b00]">
+            {deliveryProblem}
+          </p>
         )}
         <div className="flex justify-between text-xl font-black text-on-surface pt-2">
           <span>Total</span>

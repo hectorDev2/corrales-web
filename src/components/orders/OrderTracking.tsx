@@ -5,18 +5,23 @@ import { useEffect, useState } from "react";
 
 import type { TableOrderStatus } from "@/app/api/mesa/pedidos/route";
 import { type OrderFlow, OrderStatusCard } from "@/components/mesa/TableOrdersStatus";
+import { useLiveDriver } from "@/lib/live-driver";
 import type { LatLng } from "@/lib/maps";
 
 import { RouteMap } from "./RouteMap";
+import { WalletPayment, type WalletStatus } from "./WalletPayment";
 
 type WebOrder = TableOrderStatus & {
   delivery_type: "delivery" | "pickup";
   driver: LatLng | null;
   destination: LatLng | null;
   deliveryCode: string | null;
+  /** Solo mientras espera completar el pago con billetera. */
+  wallet: WalletStatus | null;
 };
 
 const REFRESH_MS = 10_000;
+const FAST_REFRESH_MS = 3_000;
 
 const RECEIVED = { key: "pendiente", label: "Recibido", icon: "receipt_long" };
 const COOKING = { key: "preparando", label: "En preparación", icon: "skillet" };
@@ -72,10 +77,13 @@ const FLOWS: Record<WebOrder["delivery_type"], OrderFlow> = {
   },
 };
 
-/** Estado de un pedido de delivery o recojo (se consulta cada 10 s). */
+/** Estado de un pedido de delivery o recojo (se consulta cada 10 s; cada 3 s en camino o por pagar). */
 export function OrderTracking({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<WebOrder | null>(null);
   const [failed, setFailed] = useState(false);
+  const onRoad = order?.status === "en_camino";
+  const live = useLiveDriver(orderId, onRoad);
+  const refreshMs = onRoad || order?.wallet ? FAST_REFRESH_MS : REFRESH_MS;
 
   useEffect(() => {
     async function load() {
@@ -91,9 +99,9 @@ export function OrderTracking({ orderId }: { orderId: string }) {
       }
     }
     void load();
-    const timer = setInterval(() => void load(), REFRESH_MS);
+    const timer = setInterval(() => void load(), refreshMs);
     return () => clearInterval(timer);
-  }, [orderId]);
+  }, [orderId, refreshMs]);
 
   return (
     <div className="mx-auto max-w-xl px-4 py-8">
@@ -105,7 +113,8 @@ export function OrderTracking({ orderId }: { orderId: string }) {
       )}
       {order ? (
         <>
-          {order.deliveryCode && (
+          {order.wallet && <WalletPayment orderId={orderId} payment={order.wallet} />}
+          {order.deliveryCode && !order.wallet && (
             <div className="border-primary mb-4 rounded-3xl border-2 bg-white p-4 text-center">
               <p className="text-on-surface-variant text-xs font-bold tracking-widest uppercase">
                 Tu código de entrega
@@ -123,7 +132,7 @@ export function OrderTracking({ orderId }: { orderId: string }) {
           </ul>
           {order.driver ? (
             <div className="mt-4">
-              <RouteMap driver={order.driver} destination={order.destination} />
+              <RouteMap driver={live ?? order.driver} destination={order.destination} />
             </div>
           ) : (
             order.status === "en_camino" && (

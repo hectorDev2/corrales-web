@@ -31,6 +31,7 @@ export interface AdminOrder {
   customer_doc_number?: string | null;
   customer_business_name?: string | null;
   payment_method: "yape" | "cash" | "culqi" | "pos";
+  paid_at?: string | null;
   total: number;
   assigned_to: string | null;
   assigned_profile: { full_name: string } | null;

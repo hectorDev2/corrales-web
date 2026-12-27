@@ -33,6 +33,8 @@ export async function getKitchenOrders(): Promise<KitchenOrder[]> {
        order_items ( id, product_name, variant_label, quantity, products ( station ) )`,
     )
     .in("status", ["pendiente", "preparando", "listo"])
+    // Con billetera, solo cuando el pago está completo.
+    .or("payment_method.neq.yape,paid_at.not.is.null,status.neq.pendiente")
     .order("created_at", { ascending: true });
 
   if (error) throw error;

@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useStoreStatus } from "@/lib/store-status";
 import { useLocationStore } from "@/store/location";
 
 import { CheckoutForm } from "./CheckoutForm";
@@ -31,9 +32,19 @@ vi.mock("@/store/cart", () => ({
       },
     ],
     total: () => 20,
+    deliveryCost: 5,
     clearCart: vi.fn(),
   }),
 }));
+
+const { refreshDeliveryFee } = vi.hoisted(() => ({ refreshDeliveryFee: vi.fn() }));
+vi.mock("@/lib/delivery-fee", () => ({ refreshDeliveryFee, useDeliveryFee: vi.fn() }));
+
+const { refreshStoreStatus } = vi.hoisted(() => ({ refreshStoreStatus: vi.fn() }));
+vi.mock("@/lib/store-status", async () => {
+  const { create } = await import("zustand");
+  return { refreshStoreStatus, useStoreStatus: create(() => ({ closedReason: null })) };
+});
 
 vi.mock("./MapboxAutocomplete", () => ({
   MapboxAutocomplete: ({ value }: { value?: string }) => (
@@ -56,6 +67,9 @@ vi.mock("./UpsellSection", () => ({
 
 describe("CheckoutForm", () => {
   beforeEach(() => {
+    refreshDeliveryFee.mockResolvedValue(null);
+    refreshStoreStatus.mockResolvedValue(null);
+    useStoreStatus.setState({ closedReason: null });
     useLocationStore.setState({ address: "", lat: null, lng: null, deliveryType: "delivery" });
   });
 
@@ -76,6 +90,20 @@ describe("CheckoutForm", () => {
     expect(address).toHaveValue("Av. El Sol 123");
     await user.click(screen.getByRole("button", { name: "Continuar" }));
     expect(await screen.findByText("Pago seguro")).toBeInTheDocument();
+  });
+
+  it("no pasa al pago si la ubicación está fuera de las zonas de delivery", async () => {
+    refreshDeliveryFee.mockResolvedValue("Aún no llegamos a esa ubicación.");
+    useLocationStore.getState().setAddress("Lejos 123", -12, -77);
+    const user = userEvent.setup();
+    render(<CheckoutForm />);
+    await user.type(screen.getByPlaceholderText("Ej. Juan Pérez"), "Ana Pérez");
+    await user.type(screen.getByPlaceholderText("999 999 999"), "999999999");
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByText("Datos de Entrega");
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(refreshDeliveryFee).toHaveBeenCalled();
+    expect(screen.queryByText("Pago seguro")).not.toBeInTheDocument();
   });
 
   it("shows the three checkout stages and starts with customer data", () => {
@@ -103,6 +131,9 @@ describe("CheckoutForm", () => {
     expect(await screen.findByText("Pago seguro")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Pagar con Culqi/ })).toBeInTheDocument();
     expect(screen.queryByText("También te puede interesar")).not.toBeInTheDocument();
+    act(() => useStoreStatus.setState({ closedReason: "Estamos al máximo de pedidos." }));
+    expect(screen.getByText("Estamos al máximo de pedidos.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Pagar con Culqi/ })).toBeDisabled();
     await user.click(screen.getByRole("radio", { name: "Factura" }));
     expect(screen.getByLabelText("RUC")).toBeInTheDocument();
     expect(screen.getByLabelText("Razón social")).toBeInTheDocument();

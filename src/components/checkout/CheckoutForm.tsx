@@ -1,14 +1,18 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useGeolocation } from "@/hooks/useGeolocation";
+import { refreshDeliveryFee, useDeliveryFee } from "@/lib/delivery-fee";
 import type { LatLng } from "@/lib/maps";
 import { coordsLabel, moveLocation } from "@/lib/move-location";
+import { refreshStoreStatus, useStoreStatus } from "@/lib/store-status";
+import { isWalletBeta } from "@/lib/wallet";
 import { useCartStore } from "@/store/cart";
 import { useLastOrder } from "@/store/last-order";
 import { useLocationStore } from "@/store/location";
@@ -21,12 +25,6 @@ import { OrderConfirmation } from "./OrderConfirmation";
 import { OrderSummary } from "./OrderSummary";
 import { UpsellSection } from "./UpsellSection";
 
-function isStoreOpen() {
-  const now = new Date();
-  const min = now.getHours() * 60 + now.getMinutes();
-  return min >= 660 && min < 1320; // 11:00 - 22:00
-}
-
 type CheckoutStep = 1 | 2 | 3;
 
 const CHECKOUT_STEPS: Array<{ number: CheckoutStep; label: string }> = [
@@ -36,8 +34,11 @@ const CHECKOUT_STEPS: Array<{ number: CheckoutStep; label: string }> = [
 ];
 
 export function CheckoutForm() {
-  const { items, total, clearCart } = useCartStore();
-  const [storeOpen] = useState(isStoreOpen);
+  const { items, total, clearCart, deliveryCost } = useCartStore();
+  useDeliveryFee(true);
+  const router = useRouter();
+  const [walletBeta] = useState(isWalletBeta);
+  const closedReason = useStoreStatus((s) => s.closedReason);
   const [activeStep, setActiveStep] = useState<CheckoutStep>(1);
   const [highestStepReached, setHighestStepReached] = useState<CheckoutStep>(1);
 
@@ -128,8 +129,9 @@ export function CheckoutForm() {
   }
 
   async function onSubmit(data: CheckoutFormData) {
-    if (!storeOpen) {
-      toast.error("La tienda está cerrada. El horario es desde 11:00 AM hasta 10:00 PM.");
+    const closed = await refreshStoreStatus();
+    if (closed) {
+      toast.error(closed);
       return;
     }
     const amountInCents = Math.round(total() * 100);
@@ -191,9 +193,11 @@ export function CheckoutForm() {
     );
   }
 
-  async function onCashSubmit(data: CheckoutFormData) {
-    if (!storeOpen) {
-      toast.error("La tienda está cerrada. El horario es desde 11:00 AM hasta 10:00 PM.");
+  /** Pedido sin cobro en línea: se paga al recibirlo o por billetera en la página del pedido. */
+  async function placeOrder(data: CheckoutFormData, paymentMethod: "cash" | "yape") {
+    const closed = await refreshStoreStatus();
+    if (closed) {
+      toast.error(closed);
       return;
     }
     const locationUrl = point
@@ -214,6 +218,7 @@ export function CheckoutForm() {
           receiptType: data.receiptType,
           docNumber: data.docNumber,
           businessName: data.businessName,
+          paymentMethod,
           items: orderItems(),
         }),
       });
@@ -222,6 +227,10 @@ export function CheckoutForm() {
       const { orderNumber, orderId } = result as { orderNumber: number; orderId: string };
       saveLastOrder(orderId);
       clearCart();
+      if (paymentMethod === "yape") {
+        router.push(`/pedido/${orderId}`);
+        return;
+      }
       setConfirmed({ orderNumber, orderId, paid: false, pickup: data.deliveryType === "pickup" });
       window.scrollTo({ top: 0 });
     } catch (err) {
@@ -232,6 +241,8 @@ export function CheckoutForm() {
   }
 
   const isLoading = isSubmitting || isPaying;
+  // Nadie paga sin ver antes el precio del delivery.
+  const cannotPay = isLoading || items.length === 0 || deliveryCost === null || closedReason !== null;
 
   async function goToNextStep() {
     if (activeStep === 3) return;
@@ -242,6 +253,13 @@ export function CheckoutForm() {
     };
     const isValid = await trigger(fieldsByStep[activeStep]);
     if (!isValid) return;
+    if (activeStep === 2) {
+      const problem = await refreshDeliveryFee();
+      if (problem) {
+        toast.error(problem);
+        return;
+      }
+    }
 
     const nextStep = (activeStep + 1) as CheckoutStep;
     setActiveStep(nextStep);
@@ -278,7 +296,7 @@ export function CheckoutForm() {
       <Script src="https://js.culqi.com/checkout-js" strategy="lazyOnload" />
 
       <div className="mx-auto max-w-6xl px-4 py-8">
-        {!storeOpen && (
+        {closedReason && (
           <div className="bg-error/10 border-error/30 mb-8 flex items-start gap-3 rounded-3xl border-2 p-5">
             <span
               className="material-symbols-outlined text-error mt-0.5 shrink-0"
@@ -288,10 +306,10 @@ export function CheckoutForm() {
             </span>
             <div>
               <p className="text-error text-sm font-black tracking-wider uppercase">
-                Tienda cerrada
+                Ahora no recibimos pedidos
               </p>
               <p className="text-on-surface mt-0.5 text-sm">
-                La tienda está cerrada, el horario es desde 11:00 AM hasta 10:00 PM.
+                {closedReason}
               </p>
             </div>
           </div>
@@ -485,15 +503,12 @@ export function CheckoutForm() {
                     <div className="space-y-3">
                       <div>
                         <p className="text-on-surface-variant mb-0.5 ml-1 text-xs font-bold tracking-widest uppercase">
-                          Tu Ubicación{" "}
-                          <span className="text-outline font-normal tracking-normal normal-case">
-                            (opcional)
-                          </span>
+                          Tu Ubicación
                         </p>
                         <p className="text-on-surface-variant ml-1 text-[11px] leading-relaxed">
                           {point
                             ? "Ya tenemos tu ubicación. Mueve el pin y la dirección se actualiza; también puedes usar tu ubicación actual o buscar otra."
-                            : "Busca tu dirección o comparte tu ubicación para marcar tu puerta en el mapa."}
+                            : "Busca tu dirección o comparte tu ubicación para marcar tu puerta en el mapa y calcular el delivery."}
                         </p>
                       </div>
 
@@ -659,7 +674,7 @@ export function CheckoutForm() {
                   {CARD_PAYMENT_ENABLED && (
                     <button
                       type="submit"
-                      disabled={isLoading || items.length === 0}
+                      disabled={cannotPay}
                       className="bg-primary text-on-primary shadow-primary/30 flex w-full items-center justify-center gap-3 rounded-2xl py-5 text-lg font-black tracking-tight shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:scale-100 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isLoading ? (
@@ -690,11 +705,22 @@ export function CheckoutForm() {
                     </button>
                   )}
 
+                  {walletBeta && (
+                    <button
+                      type="button"
+                      disabled={cannotPay}
+                      onClick={handleSubmit((data) => placeOrder(data, "yape"))}
+                      className="bg-primary text-on-primary flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-bold tracking-tight transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Pagar con Yape, Plin o Lemon
+                    </button>
+                  )}
+
                   {/* Pago al recibir */}
                   <button
                     type="button"
-                    disabled={isLoading || items.length === 0}
-                    onClick={handleSubmit(onCashSubmit)}
+                    disabled={cannotPay}
+                    onClick={handleSubmit((data) => placeOrder(data, "cash"))}
                     className="border-primary text-primary hover:bg-primary/5 flex w-full items-center justify-center gap-2 rounded-2xl border-2 py-4 text-base font-bold tracking-tight transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <span

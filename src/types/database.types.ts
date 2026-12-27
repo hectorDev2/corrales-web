@@ -142,10 +142,28 @@ export type Database = {
         Update: { order_id?: string; code?: string; attempts?: number }
         Relationships: []
       }
+      store_settings: {
+        Row: { id: number; paused: boolean; max_orders_per_hour: number | null; opens_at: string; closes_at: string }
+        Insert: never
+        Update: { paused?: boolean; max_orders_per_hour?: number | null; opens_at?: string; closes_at?: string }
+        Relationships: []
+      }
+      delivery_zones: {
+        Row: { id: string; name: string; fee: number; area: string; created_at: string }
+        Insert: { id?: string; name: string; fee: number; area: string }
+        Update: { name?: string; fee?: number; area?: string }
+        Relationships: []
+      }
       delivery_locations: {
         Row: { order_id: string; lat: number; lng: number; updated_at: string }
         Insert: { order_id: string; lat: number; lng: number; updated_at?: string }
         Update: { order_id?: string; lat?: number; lng?: number; updated_at?: string }
+        Relationships: []
+      }
+      wallet_payments: {
+        Row: { id: string; notice_id: string; wallet: string; payer: string; amount_cents: number; received_at: string; order_id: string | null; assigned_at: string | null; assigned_by: string | null; created_at: string }
+        Insert: never
+        Update: never
         Relationships: []
       }
       delivery_route_points: {
@@ -178,6 +196,8 @@ export type Database = {
           table_id: string | null
           total: number
           updated_at: string
+          wallet_cents: number | null
+          wallet_payer: string | null
         }
         Insert: {
           assigned_to?: string | null
@@ -202,6 +222,8 @@ export type Database = {
           table_id?: string | null
           total: number
           updated_at?: string
+          wallet_cents?: number | null
+          wallet_payer?: string | null
         }
         Update: {
           assigned_to?: string | null
@@ -226,6 +248,8 @@ export type Database = {
           table_id?: string | null
           total?: number
           updated_at?: string
+          wallet_cents?: number | null
+          wallet_payer?: string | null
         }
         Relationships: [
           {
@@ -798,6 +822,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_wallet_payer: {
+        Args: { p_order_id: string; p_name: string }
+        Returns: boolean
+      }
       confirm_delivery: {
         Args: { p_order_id: string; p_code: string }
         Returns: string
@@ -833,6 +861,14 @@ export type Database = {
       confirm_table_payment: {
         Args: { p_order_id: string }
         Returns: boolean
+      }
+      web_orders_closed_reason: {
+        Args: never
+        Returns: string | null
+      }
+      delivery_fee: {
+        Args: { p_lat: number | null; p_lng: number | null }
+        Returns: number | null
       }
       calculate_order_total: {
         Args: {

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   cancelPendingOrder,
   chargeCulqi,
+  CUSTOMER_ERRORS,
   type PaymentItem,
   readOrderAmount,
 } from "@/lib/payment/culqi-server";
@@ -71,6 +72,9 @@ export async function POST(req: NextRequest) {
   });
 
   if (orderError || typeof orderNumber !== "number") {
+    if (orderError && CUSTOMER_ERRORS.includes(orderError.code)) {
+      return NextResponse.json({ error: orderError.message }, { status: 400 });
+    }
     console.error("Payment order validation error:", orderError);
     return NextResponse.json({ error: "No se pudo validar el pedido." }, { status: 400 });
   }

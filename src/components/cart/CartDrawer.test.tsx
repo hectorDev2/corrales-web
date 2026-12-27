@@ -6,6 +6,8 @@ import type { CartItem } from "@/types/cart";
 
 import { CartDrawer } from "./CartDrawer";
 
+vi.mock("@/lib/delivery-fee", () => ({ useDeliveryFee: vi.fn() }));
+
 const cartItem: CartItem = {
   key: "pollo-clasico",
   product: {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 
+import { useDeliveryFee } from "@/lib/delivery-fee";
 import { useCartStore } from "@/store/cart";
 import { useTableSession } from "@/store/table-session";
 
@@ -12,6 +13,7 @@ import { CartItemRow } from "./CartItemRow";
 export function CartDrawer() {
   const { isOpen, closeDrawer, clearCart, items, subtotal, total, deliveryCost } = useCartStore();
   const tableSession = useTableSession((s) => s.table);
+  useDeliveryFee(isOpen && !tableSession);
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "";
@@ -120,7 +122,7 @@ export function CartDrawer() {
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-[#111111]">Delivery</span>
                           <span className="font-medium text-[#111111]">
-                            S/ {deliveryCost.toFixed(2)}
+                            {deliveryCost === null ? "Según tu ubicación" : `S/ ${deliveryCost.toFixed(2)}`}
                           </span>
                         </div>
                       )}

@@ -2,29 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
-import { useCartStore } from "@/store/cart";
 import { WHATSAPP_NUMBER } from "@/lib/site";
-
-
-function isStoreOpen() {
-  const now = new Date();
-  const min = now.getHours() * 60 + now.getMinutes();
-  return min >= 660 && min < 1320; // 11:00 - 22:00
-}
+import { useStoreStatus } from "@/lib/store-status";
+import { useCartStore } from "@/store/cart";
+import { useTableSession } from "@/store/table-session";
 
 export function FloatingActions() {
   const pathname = usePathname();
   const { openDrawer, totalItems } = useCartStore();
-  const [storeOpen, setStoreOpen] = useState(false);
+  const closed = useStoreStatus((s) => s.closedReason !== null);
+  const atTable = useTableSession((s) => s.table !== null);
   const count = totalItems();
   const prevCount = useRef(count);
   const btnRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    setStoreOpen(isStoreOpen());
-  }, []);
 
   useEffect(() => {
     if (count > prevCount.current && btnRef.current) {
@@ -36,8 +28,8 @@ export function FloatingActions() {
     prevCount.current = count;
   }, [count]);
 
-  // Ocultar fuera del horario de atención
-  if (!storeOpen) return null;
+  // Sin pedidos web no hace falta el carrito; en la mesa se sigue pidiendo.
+  if (closed && !atTable) return null;
 
   // Ocultar en la página de detalle de producto
   if (pathname === "/" || pathname.startsWith("/producto/")) return null;
