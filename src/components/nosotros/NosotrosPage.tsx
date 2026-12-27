@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 
 const VALUES = [
@@ -77,15 +76,8 @@ export function NosotrosPage() {
           </p>
         </div>
 
-        {/* Hero image */}
-        <div className="relative w-full h-64 md:h-80 rounded-3xl overflow-hidden shadow-card">
-          <Image
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAKPaHQQaFBKZRRekE3sA0MJt_s6EIRvl3dB0p4mL_6bPBr-4-ZITYdkHdXaTZr_vU0bVTXoB1NL5pJj5yR72EaTsEkA8N1z2Nrn3lBKSjh7C6bxTmfXFYUSBrS8Y7OOQVnbQOF6sMFT3Vhc1y-EEDqj3PEVzRBHXKnFmA8igH8AxkGfNlD1VrSgJJmPm6mNxhqL9d5Sp-3TkzL1hgKaH9YBCN6SIjwn3NkHgVnIhekVJwnFoHGBmpAJSSqrXByKxcA65Pu19M27"
-            alt="El equipo Corrales frente al restaurante"
-            fill
-            className="object-cover"
-            sizes="(max-width: 768px) 100vw, 672px"
-          />
+        {/* Portada: falta una foto real del local */}
+        <div className="bg-primary relative w-full h-64 md:h-80 rounded-3xl overflow-hidden shadow-card">
           <div className="absolute inset-0 bg-linear-to-t from-on-surface/60 to-transparent" />
           <div className="absolute bottom-4 left-5">
             <p className="text-white font-black text-lg tracking-tight drop-shadow">
