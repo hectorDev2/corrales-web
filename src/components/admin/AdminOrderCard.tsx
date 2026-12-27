@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { orderOrigin } from "@/lib/orders/channel";
 import { printReceipt, printStationTickets } from "@/lib/print";
+import { awaitsWallet } from "@/lib/wallet";
 import type { AdminOrder, AdminOrderStatus, DeliveryProfile } from "@/types/admin";
 
 import { InvoiceModal } from "./InvoiceModal";
@@ -58,30 +59,26 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
   return (
     <div className={`bg-white rounded-3xl border-2 border-t-8 ${border} shadow-lg overflow-hidden transition-all duration-300`}>
       {/* Header */}
-      <div className={`p-5 border-b-2 ${border} ${head} flex justify-between items-start`}>
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-black tracking-tighter text-on-surface">
-              ORDEN #{order.order_number}
-            </span>
-            <span className="text-xs font-medium text-on-surface-variant/60">
-              {createdAt}
-            </span>
+      <div className={`p-5 border-b-2 ${border} ${head} space-y-3`}>
+        <div className="flex items-start justify-between gap-3 whitespace-nowrap">
+          <div>
+            <p className="text-xs font-black tracking-tighter text-on-surface">ORDEN #{order.order_number}</p>
+            <p className="text-xs font-medium text-on-surface-variant/60">{createdAt}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${bg} ${text}`}>
-              {label}
-            </span>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-surface-container-high text-secondary">
-              {orderOrigin(order)}
-            </span>
+          <div className="text-right">
+            <p className="text-xs font-bold text-on-surface-variant">Total</p>
+            <p className="text-lg font-black text-primary leading-none">
+              S/ {order.total.toFixed(2)}
+            </p>
           </div>
         </div>
-        <div className="text-right">
-          <p className="text-xs font-bold text-on-surface-variant">Total</p>
-          <p className="text-lg font-black text-primary leading-none">
-            S/ {order.total.toFixed(2)}
-          </p>
+        <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">
+          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${bg} ${text}`}>
+            {label}
+          </span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-surface-container-high text-secondary">
+            {orderOrigin(order)}
+          </span>
         </div>
       </div>
 
@@ -111,7 +108,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
             {order.customer_address && (
               <div className="mt-2 flex items-start gap-1 text-on-surface-variant">
                 <span
-                  className="material-symbols-outlined text-base mt-0.5"
+                  className="material-symbols-outlined shrink-0 text-base mt-0.5"
                   style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}
                 >
                   location_on
@@ -128,7 +125,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
                 className="mt-1 inline-flex items-center gap-1 text-xs text-primary font-bold hover:underline"
               >
                 <span
-                  className="material-symbols-outlined text-sm"
+                  className="material-symbols-outlined shrink-0 text-sm"
                   style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}
                 >
                   open_in_new
@@ -150,7 +147,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
             {order.customer_notes && (
               <div className="mt-2 flex items-start gap-1 text-on-surface-variant italic">
                 <span
-                  className="material-symbols-outlined text-base mt-0.5"
+                  className="material-symbols-outlined shrink-0 text-base mt-0.5"
                   style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}
                 >
                   info
@@ -180,7 +177,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
         {order.assigned_profile && (
           <div className="flex items-center gap-2 text-xs text-on-surface-variant">
             <span
-              className="material-symbols-outlined text-base text-primary"
+              className="material-symbols-outlined shrink-0 text-base text-primary"
               style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}
             >
               delivery_dining
@@ -194,12 +191,18 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
       <div className="p-4 bg-surface-container-low/30 space-y-3">
         {order.status === "pendiente" && (
           <div className="flex gap-3">
-            <button
-              onClick={() => onAdvance(order.id, "preparando")}
-              className="flex-1 py-3 rounded-xl bg-primary text-on-primary text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/20 transition-all active:scale-95"
-            >
-              Aceptar y Preparar
-            </button>
+            {awaitsWallet(order) ? (
+              <p className="flex-1 rounded-xl bg-[#fdf1d6] px-3 py-3 text-center text-xs font-bold text-[#7a4b00]">
+                Esperando el pago completo en caja
+              </p>
+            ) : (
+              <button
+                onClick={() => onAdvance(order.id, "preparando")}
+                className="flex-1 py-3 rounded-xl bg-primary text-on-primary text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/20 transition-all active:scale-95"
+              >
+                Aceptar y Preparar
+              </button>
+            )}
             <button
               onClick={() => onCancel(order.id)}
               className="w-12 h-12 flex items-center justify-center rounded-xl bg-error-container text-error transition-all active:scale-90"
@@ -233,9 +236,9 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-surface-container-highest text-on-surface-variant text-xs font-bold uppercase tracking-wider transition-all active:scale-95"
+                className="flex items-center justify-center gap-1.5 whitespace-nowrap py-3 rounded-xl bg-surface-container-highest text-on-surface-variant text-xs font-bold uppercase tracking-wider transition-all active:scale-95"
               >
-                <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+                <span className="material-symbols-outlined shrink-0 text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
                   chat
                 </span>
                 Contactar
@@ -244,9 +247,9 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
               {order.delivery_type === "delivery" && selectedDelivery ? (
                 <button
                   onClick={() => onAssign(order.id, selectedDelivery)}
-                  className="flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-on-primary text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/20 transition-all active:scale-95"
+                  className="flex items-center justify-center gap-1.5 whitespace-nowrap py-3 rounded-xl bg-primary text-on-primary text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/20 transition-all active:scale-95"
                 >
-                  <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+                  <span className="material-symbols-outlined shrink-0 text-sm" style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
                     delivery_dining
                   </span>
                   Enviar
@@ -254,10 +257,10 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
               ) : (
                 <button
                   onClick={() => onAdvance(order.id, "listo")}
-                  className="flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-on-primary text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/20 transition-all active:scale-95"
+                  className="flex items-center justify-center gap-1.5 whitespace-nowrap py-3 rounded-xl bg-primary text-on-primary text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/20 transition-all active:scale-95"
                 >
                   Listo
-                  <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+                  <span className="material-symbols-outlined shrink-0 text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
                     arrow_forward
                   </span>
                 </button>
@@ -283,7 +286,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
               onClick={() => onAssign(order.id, selectedDelivery)}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-on-primary text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/20 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+              <span className="material-symbols-outlined shrink-0 text-sm" style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
                 delivery_dining
               </span>
               Enviar a delivery
@@ -296,7 +299,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
             onClick={() => onAdvance(order.id, "entregado")}
             className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-surface-container-highest text-on-surface-variant text-xs font-bold uppercase tracking-wider transition-all active:scale-95"
           >
-            <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+            <span className="material-symbols-outlined shrink-0 text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
               check_circle
             </span>
             Entregado al cliente
@@ -308,7 +311,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
             onClick={() => onAdvance(order.id, "entregado")}
             className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-surface-container-highest text-on-surface-variant text-xs font-bold uppercase tracking-wider transition-all active:scale-95"
           >
-            <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+            <span className="material-symbols-outlined shrink-0 text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
               table_restaurant
             </span>
             Servido en la mesa
@@ -317,7 +320,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
 
         {order.status === "en_camino" && (
           <div className="flex items-center justify-center gap-2 py-3 text-on-surface-variant text-xs font-bold uppercase tracking-wider">
-            <span className="material-symbols-outlined text-sm text-primary" style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+            <span className="material-symbols-outlined shrink-0 text-sm text-primary" style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
               delivery_dining
             </span>
             En camino con {order.assigned_profile?.full_name ?? "el repartidor"}
@@ -331,12 +334,12 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
               key={type}
               disabled={printing !== null}
               onClick={() => handlePrint(type)}
-              className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface-container-highest text-on-surface-variant text-xs font-bold uppercase tracking-wider transition-all active:scale-95 disabled:opacity-40"
+              className="flex items-center justify-center gap-1.5 whitespace-nowrap py-2.5 rounded-xl bg-surface-container-highest text-on-surface-variant text-xs font-bold uppercase tracking-wider transition-all active:scale-95 disabled:opacity-40"
             >
-              <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+              <span className="material-symbols-outlined shrink-0 text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
                 {type === "kitchen" ? "soup_kitchen" : "print"}
               </span>
-              {printing === type ? "Imprimiendo..." : type === "kitchen" ? "Comandas" : "Caja (todo)"}
+              {printing === type ? "Enviando" : type === "kitchen" ? "Comandas" : "Caja (todo)"}
             </button>
           ))}
         </div>
@@ -350,7 +353,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
           if (accepted) {
             return (
               <div className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-success/30 bg-success/5 text-success text-xs font-bold uppercase tracking-wider">
-                <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>check_circle</span>
+                <span className="material-symbols-outlined shrink-0 text-sm" style={{ fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>check_circle</span>
                 {inv?.series}-{String(inv?.number).padStart(8, "0")} · Aceptado
               </div>
             );
@@ -362,7 +365,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
                 onClick={() => setInvoiceOpen(true)}
                 className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed border-[#e5e5e5] text-[#666666] text-xs font-bold uppercase tracking-wider hover:border-primary hover:text-primary active:scale-95 transition-all"
               >
-                <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>receipt_long</span>
+                <span className="material-symbols-outlined shrink-0 text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>receipt_long</span>
                 Reintentar · {inv?.series}-{String(inv?.number).padStart(8, "0")} (rechazado)
               </button>
             );
@@ -373,7 +376,7 @@ export function AdminOrderCard({ order, deliveryProfiles, onAdvance, onAssign, o
               onClick={() => setInvoiceOpen(true)}
               className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed border-[#e5e5e5] text-[#666666] text-xs font-bold uppercase tracking-wider hover:border-primary hover:text-primary active:scale-95 transition-all"
             >
-              <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+              <span className="material-symbols-outlined shrink-0 text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
                 receipt_long
               </span>
               Emitir comprobante

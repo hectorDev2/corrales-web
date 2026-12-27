@@ -10,6 +10,7 @@ import {
   updateOrderStatus,
 } from "@/lib/api/admin";
 import { CHANNELS, countByChannel, orderChannel, type SalesChannel } from "@/lib/orders/channel";
+import { matchesOrder } from "@/lib/orders/search";
 import { supabase } from "@/lib/supabase";
 import type { AdminOrder, AdminOrderStatus, DeliveryProfile } from "@/types/admin";
 
@@ -18,12 +19,22 @@ import { ChannelTabs } from "./ChannelTabs";
 import { PAGE_CONTAINER, PageHeader } from "./PageHeader";
 import { PushNotificationBanner } from "./PushNotificationBanner";
 
+const DELIVERY_FILTERS: { value: AdminOrderStatus | "all"; label: string }[] = [
+  { value: "all", label: "Todos" },
+  { value: "pendiente", label: "Por aceptar" },
+  { value: "preparando", label: "Preparando" },
+  { value: "listo", label: "Listos" },
+  { value: "en_camino", label: "En camino" },
+];
+
 export function AdminPage({ scope = "local" }: { scope?: "local" | "delivery" }) {
   const isDelivery = scope === "delivery";
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [deliveryProfiles, setDeliveryProfiles] = useState<DeliveryProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [channel, setChannel] = useState<SalesChannel>("mesa");
+  const [status, setStatus] = useState<AdminOrderStatus | "all">("all");
+  const [search, setSearch] = useState("");
 
   async function fetchOrders() {
     try {
@@ -89,10 +100,12 @@ export function AdminPage({ scope = "local" }: { scope?: "local" | "delivery" })
   );
   const channelCounts = countByChannel(activeOrders);
   const scopeOrders = activeOrders.filter((o) => (orderChannel(o) === "delivery") === isDelivery);
+  const found = scopeOrders.filter((o) => matchesOrder(o, search));
+  const shown = found.filter((o) => status === "all" || o.status === status);
   const sections = isDelivery
     ? [
-        { title: "Por despachar", items: scopeOrders.filter((o) => o.status !== "en_camino") },
-        { title: "En curso", items: scopeOrders.filter((o) => o.status === "en_camino") },
+        { title: "Por despachar", items: shown.filter((o) => o.status !== "en_camino") },
+        { title: "En curso", items: shown.filter((o) => o.status === "en_camino") },
       ].filter((s) => s.items.length > 0)
     : [{ title: "", items: scopeOrders.filter((o) => orderChannel(o) === channel) }].filter((s) => s.items.length > 0);
 
@@ -105,6 +118,36 @@ export function AdminPage({ scope = "local" }: { scope?: "local" | "delivery" })
 
       {!isDelivery && (
         <ChannelTabs value={channel} onChange={setChannel} counts={channelCounts} only={["mesa", "llevar"]} />
+      )}
+
+      {isDelivery && (
+        <div className="bg-surface-container-lowest space-y-3 rounded-3xl p-4 shadow-sm">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Buscar pedido"
+            placeholder="N.º, cliente, teléfono, dirección o repartidor"
+            className="bg-surface-container-high text-on-surface placeholder:text-on-surface-variant focus:ring-primary/20 w-full rounded-xl px-4 py-3 text-sm focus:ring-2 focus:outline-none"
+          />
+          <div role="group" aria-label="Filtrar por estado" className="scrollbar-none flex gap-1.5 overflow-x-auto pb-0.5">
+            {DELIVERY_FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={status === f.value}
+                onClick={() => setStatus(f.value)}
+                className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold tracking-wider uppercase transition-all ${
+                  status === f.value
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "bg-surface-container-high text-on-surface-variant"
+                }`}
+              >
+                {f.label} ({f.value === "all" ? found.length : found.filter((o) => o.status === f.value).length})
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* Orders */}
@@ -127,7 +170,9 @@ export function AdminPage({ scope = "local" }: { scope?: "local" | "delivery" })
               receipt_long
             </span>
             <p className="font-bold text-sm">
-              Sin pedidos {CHANNELS.find((c) => c.value === (isDelivery ? "delivery" : channel))!.label.toLowerCase()} por ahora
+              {isDelivery && scopeOrders.length > 0
+                ? "Ningún pedido coincide con el filtro"
+                : `Sin pedidos ${CHANNELS.find((c) => c.value === (isDelivery ? "delivery" : channel))!.label.toLowerCase()} por ahora`}
             </p>
           </div>
         ) : (
@@ -139,7 +184,7 @@ export function AdminPage({ scope = "local" }: { scope?: "local" | "delivery" })
                     {section.title} ({section.items.length})
                   </h2>
                 )}
-                <div className="grid grid-cols-1 items-start md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 items-start md:grid-cols-2 xl:grid-cols-3 gap-6">
                   {section.items.map((order) => (
                     <AdminOrderCard
                       key={order.id}

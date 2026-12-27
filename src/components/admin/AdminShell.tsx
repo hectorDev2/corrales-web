@@ -64,6 +64,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [moreOpen]);
 
+  // Desplegar una sección no navega. Al cambiar de página vuelve a abrirse la que corresponde.
+  const activeGroup = NAV_GROUPS.find((g) => g.items.some((i) => isNavActive(pathname, i.href)))?.title;
+  const [picked, setPicked] = useState<{ pathname: string; title?: string } | null>(null);
+  const openGroup = picked?.pathname === pathname ? picked.title : activeGroup;
+
   const primaryActive = MOBILE_PRIMARY.some((i) => isNavActive(pathname, i.href));
 
   return (
@@ -73,17 +78,45 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="px-5 py-5">
           <Brand />
         </div>
-        <nav aria-label="Administración" className="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.title} className="space-y-1">
-              <p className="text-outline px-3 pb-1 text-xs font-bold">
-                {group.title}
-              </p>
-              {group.items.map((item) => (
-                <SidebarLink key={item.href} item={item} active={isNavActive(pathname, item.href)} />
-              ))}
-            </div>
-          ))}
+        <nav aria-label="Administración" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+          {NAV_GROUPS.map((group) => {
+            const open = group.title === openGroup;
+            const current = group.title === activeGroup;
+            return (
+              <div key={group.title}>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setPicked({ pathname, title: open ? undefined : group.title })}
+                  className={`hover:bg-surface-container-high flex w-full items-center gap-3 rounded-xl px-3 py-3 text-base font-black transition-colors ${
+                    open || current ? "text-on-surface" : "text-on-surface-variant hover:text-on-surface"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`material-symbols-outlined text-2xl ${current ? "text-primary" : ""}`}
+                    style={ICON_STYLE(current)}
+                  >
+                    {group.icon}
+                  </span>
+                  {group.title}
+                  <span
+                    aria-hidden="true"
+                    className={`material-symbols-outlined ml-auto text-xl transition-transform ${open ? "rotate-180" : ""}`}
+                  >
+                    expand_more
+                  </span>
+                </button>
+                {open && (
+                  <div className="border-outline-variant/40 mt-1 mb-3 ml-6 space-y-1 border-l pl-2">
+                    {group.items.map((item) => (
+                      <SidebarLink key={item.href} item={item} active={isNavActive(pathname, item.href)} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
         <div className="border-outline-variant/30 flex items-center justify-between border-t px-5 py-4">
           <Link
